@@ -18,6 +18,31 @@ class CloudVm(UniversalBaseModel):
     Unique VM ID.
     """
 
+    site_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    ID of the site the VM runs in, as in `GET /compute/sites`.
+    """
+
+    site_name: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Display name of that site.
+    """
+
+    plan_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    ID of the compute plan the VM runs on, as in `GET /compute/plans`. Changes after a resize.
+    """
+
+    plan_code: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Code of that plan, for example `PERFORMA-2-4-50`.
+    """
+
+    template_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    OS template or image the VM was created from, as in `GET /compute/images`.
+    """
+
     name: typing.Optional[str] = pydantic.Field(default=None)
     """
     Display name of the VM.
