@@ -85,9 +85,9 @@ class BackupPolicy(UniversalBaseModel):
     Whether runs between full backups capture only changes.
     """
 
-    storage_backend: str = pydantic.Field()
+    storage_backend: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Identifier of the storage backend that holds the captured data.
+    Identifier of the storage backend that holds the captured data, when the service reports it.
     """
 
     next_run_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
