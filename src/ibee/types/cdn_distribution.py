@@ -32,7 +32,12 @@ class CdnDistribution(UniversalBaseModel):
 
     origin_id: str = pydantic.Field()
     """
-    Bucket name or custom origin ID.
+    The origin's ID. For a bucket origin this can be the bucket's canonical ID rather than its name; `bucket_name` has the name.
+    """
+
+    bucket_name: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Name of the origin bucket when `origin_type` is `bucket`; null for a custom origin.
     """
 
     cache_policy: str = pydantic.Field()
