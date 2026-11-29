@@ -2,6 +2,10 @@
 
 ## 0.11.0
 
+- Contract 0.15.1: `BlockVolumeAttachment` and `BackupPolicy` read as the API returns them.
+  `block_storage.list_block_volumes` no longer fails when a volume is attached (attachments
+  carry `attachment_id`, `device`, `device_name`, `guest_device`), and reading, enabling or
+  changing a VM backup policy no longer fails when `storage_backend` is absent.
 - Update to public API contract 0.15.0: every delete answers with a body.
 - The seven deletes that returned `None` (the API answered `204` with no body) now
   return `DeleteResult` (`id`, `status`, `deletion`): `vpcs.delete_vpc`,

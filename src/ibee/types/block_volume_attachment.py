@@ -10,12 +10,12 @@ from .block_volume_attachment_mode import BlockVolumeAttachmentMode
 
 class BlockVolumeAttachment(UniversalBaseModel):
     """
-    An active attachment of a volume to a compute node and, when known, the VM on it.
+    An active attachment of a volume to a VM.
     """
 
-    node_name: str = pydantic.Field()
+    attachment_id: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Compute node the volume is attached to.
+    Unique ID of this attachment.
     """
 
     mode: BlockVolumeAttachmentMode = pydantic.Field()
@@ -24,9 +24,19 @@ class BlockVolumeAttachment(UniversalBaseModel):
     - `multi-writer`: the volume may be attached to several nodes.
     """
 
-    device_path: str = pydantic.Field()
+    device: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Device path on the node, for example `/dev/drbd1000`.
+    Device name the VM sees, for example `vdc`.
+    """
+
+    device_name: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Same as `device`; kept for older clients.
+    """
+
+    guest_device: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Device path inside the guest OS, for example `/dev/vdc`.
     """
 
     vm_id: typing.Optional[str] = pydantic.Field(default=None)
