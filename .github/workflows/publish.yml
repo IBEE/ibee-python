@@ -34,7 +34,7 @@ jobs:
     environment: pypi
     # Trusted publishing (OIDC) — no PyPI token needed.
     # Configure at pypi.org: Publishing -> add GitHub publisher
-    # (owner: devs-ibee, repo: ibee-python, workflow: publish.yml, environment: pypi)
+    # (owner: IBEE, repo: ibee-python, workflow: publish.yml, environment: pypi)
     permissions:
       id-token: write
 
