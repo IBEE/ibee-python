@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- First release from github.com/IBEE. No code changes; checks trusted publishing from the IBEE repo.
+
 ## 0.11.0
 
 - Contract 0.15.1: `BlockVolumeAttachment` and `BackupPolicy` read as the API returns them.
