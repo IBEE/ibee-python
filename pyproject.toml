@@ -28,7 +28,7 @@ aiohttp = ["httpx-aiohttp"]
 [project.urls]
 Homepage = "https://ibee.ai"
 Documentation = "https://ibee.ai/docs/api-reference"
-Repository = "https://github.com/devs-ibee/ibee-python"
+Repository = "https://github.com/IBEE/ibee-python"
 
 [tool.setuptools.packages.find]
 where = ["src"]
