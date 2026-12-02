@@ -54,12 +54,12 @@ class Bucket(UniversalBaseModel):
 
     object_count: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Number of objects stored in the bucket. Returned by the read and list endpoints only.
+    Number of objects stored in the bucket. Returned by the read and list endpoints only. Counted in 15-minute batches, so it catches up about 15–35 minutes after objects are uploaded or deleted.
     """
 
     total_size: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Total size in bytes of the objects stored in the bucket. Returned by the read and list endpoints only.
+    Total size in bytes of the objects stored in the bucket. Returned by the read and list endpoints only. Catches up about 15–35 minutes after objects are uploaded or deleted, like `object_count`.
     """
 
     created_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)

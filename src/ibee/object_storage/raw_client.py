@@ -243,7 +243,7 @@ class RawObjectStorageClient:
         Parameters
         ----------
         name : str
-            Unique bucket name within the workspace.
+            Unique bucket name within the workspace. The longest name allowed is 63 characters minus the workspace ID's length minus 2 (55 for a 6-digit workspace ID); a longer name answers 400 with the limit.
 
         region : str
             Required Object Storage region identifier. This must match a region configured for the target environment; it is not a compute `site_id` or display name.
@@ -2205,7 +2205,7 @@ class RawObjectStorageClient:
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
 
         rule : typing.Optional[DefaultRetention]
-            New default retention, or null to remove it.
+            New default retention, or null to remove it. Object Lock itself stays enabled on the bucket (it can't be turned off), and objects already stored keep their own retention.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -4736,7 +4736,7 @@ class RawObjectStorageClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[DeleteS3CredentialResponse]:
         """
-        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke; the portal deletes revoked credentials only. Requires scope: object-storage.write.
+        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke: an active key answers 409 ("revoke it first") and keeps working. Requires scope: object-storage.write.
 
         Parameters
         ----------
@@ -4796,6 +4796,17 @@ class RawObjectStorageClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         Error,
@@ -5257,7 +5268,7 @@ class AsyncRawObjectStorageClient:
         Parameters
         ----------
         name : str
-            Unique bucket name within the workspace.
+            Unique bucket name within the workspace. The longest name allowed is 63 characters minus the workspace ID's length minus 2 (55 for a 6-digit workspace ID); a longer name answers 400 with the limit.
 
         region : str
             Required Object Storage region identifier. This must match a region configured for the target environment; it is not a compute `site_id` or display name.
@@ -7219,7 +7230,7 @@ class AsyncRawObjectStorageClient:
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
 
         rule : typing.Optional[DefaultRetention]
-            New default retention, or null to remove it.
+            New default retention, or null to remove it. Object Lock itself stays enabled on the bucket (it can't be turned off), and objects already stored keep their own retention.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -9750,7 +9761,7 @@ class AsyncRawObjectStorageClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[DeleteS3CredentialResponse]:
         """
-        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke; the portal deletes revoked credentials only. Requires scope: object-storage.write.
+        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke: an active key answers 409 ("revoke it first") and keeps working. Requires scope: object-storage.write.
 
         Parameters
         ----------
@@ -9810,6 +9821,17 @@ class AsyncRawObjectStorageClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        Error,
+                        parse_obj_as(
+                            type_=Error,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         Error,

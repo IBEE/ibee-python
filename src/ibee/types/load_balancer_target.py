@@ -8,10 +8,17 @@ from .load_balancer_target_kind import LoadBalancerTargetKind
 
 
 class LoadBalancerTarget(UniversalBaseModel):
-    kind: LoadBalancerTargetKind
+    kind: LoadBalancerTargetKind = pydantic.Field()
+    """
+    `vm` for an IBEE VM by its ID, or `ip` for an IP address.
+    """
+
     port: int
     resource_id: typing.Optional[str] = None
-    address: typing.Optional[str] = None
+    address: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    For `ip` targets. Without a VPC, the public IPv4 address of one of your VMs in the same region and workspace, where the region's `capabilities.public_ip_targets` is true; in a VPC, a private address where `private_targets` is true.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

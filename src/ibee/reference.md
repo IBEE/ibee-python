@@ -1836,7 +1836,7 @@ client.object_storage.create_bucket(
 <dl>
 <dd>
 
-**name:** `str` — Unique bucket name within the workspace.
+**name:** `str` — Unique bucket name within the workspace. The longest name allowed is 63 characters minus the workspace ID's length minus 2 (55 for a 6-digit workspace ID); a longer name answers 400 with the limit.
     
 </dd>
 </dl>
@@ -2834,7 +2834,7 @@ client.object_storage.set_bucket_object_lock(
 <dl>
 <dd>
 
-**rule:** `typing.Optional[DefaultRetention]` — New default retention, or null to remove it.
+**rule:** `typing.Optional[DefaultRetention]` — New default retention, or null to remove it. Object Lock itself stays enabled on the bucket (it can't be turned off), and objects already stored keep their own retention.
     
 </dd>
 </dl>
@@ -4075,7 +4075,7 @@ client.object_storage.get_s3credential(
 <dl>
 <dd>
 
-Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke; the portal deletes revoked credentials only. Requires scope: object-storage.write.
+Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke: an active key answers 409 ("revoke it first") and keeps working. Requires scope: object-storage.write.
 </dd>
 </dl>
 </dd>
@@ -7149,7 +7149,7 @@ client.reserved_ips.attach_reserved_ip_direct(
 </dl>
 </details>
 
-<details><summary><code>client.reserved_ips.<a href="src/ibee/reserved_ips/client.py">detach_reserved_ip</a>(...) -> ReservedIp</code></summary>
+<details><summary><code>client.reserved_ips.<a href="src/ibee/reserved_ips/client.py">detach_reserved_ip</a>(...) -> DetachReservedIpResponse</code></summary>
 <dl>
 <dd>
 
@@ -8507,7 +8507,7 @@ client.load_balancers.list_load_balancers(
 <dl>
 <dd>
 
-Creates a load balancer from a full specification. Answers 202 with an operation to read with getLoadBalancerOperation. Targets are checked before anything is reserved: a VM the region cannot reach (for example one without a public IP), or a private target in a region whose `capabilities.private_targets` is false (see listLoadBalancerRegions), answers 422 `target_not_usable`. Billed per node-hour; a Billing refusal is 402 `billing_denied` with `billing_reason`. Requires scope: load-balancer.write.
+Creates a load balancer from a full specification. Answers 202 with an operation to read with getLoadBalancerOperation. Targets are checked before anything is reserved: a VM the region cannot reach (for example one without a public IP), a private IP target without a VPC, or a private target in a region whose `capabilities.private_targets` is false (see listLoadBalancerRegions), answers 422 `target_not_usable`; a VM listed by ID and again by its IP on the same port answers 422 `duplicate_target`. Billed per node-hour; a Billing refusal is 402 `billing_denied` with `billing_reason`. Requires scope: load-balancer.write.
 </dd>
 </dl>
 </dd>
@@ -21373,6 +21373,1055 @@ client.container_registry.get_container_registry_metrics(
 <dd>
 
 **range:** `typing.Optional[GetContainerRegistryMetricsRequestRange]` — Time window.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Kubernetes
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">list_kubernetes_plans</a>(...) -> KubernetesPlans</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Where Managed Kubernetes is sold and each availability tier's price per cluster-hour, from the billing catalog. Workers are billed separately as cloud VMs at their plan's price (see listComputePlans). An empty `siteCodes` means Kubernetes is not sold anywhere yet. A tier is null when Billing has no hourly price for it in this currency. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.list_kubernetes_plans(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**currency:** `typing.Optional[str]` — ISO 4217 code of the currency to quote prices in. Default `INR`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">list_kubernetes_clusters</a>(...) -> KubernetesClusterList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the workspace's Kubernetes clusters with their node pools and latest operation. Deleted clusters are listed with `state` `deleted`. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.list_kubernetes_clusters(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">create_kubernetes_cluster</a>(...) -> KubernetesOperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a managed Kubernetes cluster with one or more worker node pools. Answers 202 with the cluster and the operation that builds it; follow it with getKubernetesOperation. New clusters use NAT connectivity: the workers reach the internet through a NAT gateway and have no public IPs. `network.mode` `create` makes a new NAT VPC (and its NAT gateway) for the cluster; `existing` uses a NAT VPC and subnet you already have. Before anything is created, Billing is asked about the tier's cluster SKU, every pool's worker SKU and the plan's VM limit (counting each pool's `replicas`, or its `autoscaling.max_replicas`), and the NAT gateway when a VPC is created; a refusal is 402 `billing_denied` with `billing_reason`. Other refusals: 409 `cluster_name_taken` or `idempotency_key_reused`; 422 `unsupported_site`, `unsupported_kubernetes_version`, `unknown_sku`, `unsupported_sku`, `sku_not_offered_here`, `node_pool_limit`, `replica_limit` or `duplicate_node_pool_name`. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee, KubernetesNodePoolCreate
+from ibee.environment import IbeeEnvironment
+from ibee.kubernetes import KubernetesClusterCreateNetwork_Create
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.create_kubernetes_cluster(
+    workspace_id="710995",
+    name="web",
+    kubernetes_version="v1.37.1",
+    network=KubernetesClusterCreateNetwork_Create(),
+    connectivity="nat",
+    node_pools=[
+        KubernetesNodePoolCreate(
+            name="workers",
+            sku_code="PERFORMA-2-4-80",
+        )
+    ],
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**name:** `str` — Lowercase letters, digits and hyphens, starting with a letter; unique in the workspace.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**kubernetes_version:** `str` — An exact Kubernetes release, `vMAJOR.MINOR.PATCH`. Offered now - `v1.37.1`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**network:** `KubernetesClusterCreateNetwork` — `create` makes a new NAT VPC, its default subnet and a NAT gateway (billed hourly) for the cluster. `existing` uses a NAT VPC and subnet from the workspace (listVpcs).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**connectivity:** `KubernetesClusterCreateConnectivity` — Workers reach the internet through the VPC's NAT gateway. The only value new clusters accept.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**node_pools:** `typing.List[KubernetesNodePoolCreate]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**site_id:** `typing.Optional[str]` — The `site_id` from listComputeSites of a site whose `site_code` is in listKubernetesPlans `siteCodes`. Left out, the cluster is created at the site the Kubernetes service runs in.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**tier:** `typing.Optional[KubernetesClusterCreateTier]` — `standard` runs one control-plane replica; `ha` runs three and spreads every pool's workers across hosts.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_cluster</a>(...) -> KubernetesCluster</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfig can be downloaded. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_cluster(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">delete_kubernetes_cluster</a>(...) -> DeleteKubernetesClusterResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. The VPC and NAT gateway the cluster created stay unless the body chooses them; a chosen one is still kept while anything besides the cluster's own workers uses it (see getKubernetesClusterDeletePreview). Deleting the VPC without its NAT gateway is refused with 422 `vpc_needs_nat_gateway`. Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+from ibee.kubernetes import KubernetesClusterDeleteDelete
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.delete_kubernetes_cluster(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+    delete=KubernetesClusterDeleteDelete(
+        vpc=True,
+        nat_gateway=True,
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**delete:** `typing.Optional[KubernetesClusterDeleteDelete]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_cluster_delete_preview</a>(...) -> KubernetesClusterDeletePreview</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists what a cluster delete may also remove: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_cluster_delete_preview(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_kubeconfig</a>(...) -> KubernetesKubeconfig</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the cluster's kubeconfig, for `kubectl` and other Kubernetes tools. It carries a client certificate with administrator access to the cluster: store it like a password. Every call returns the same credential, and the API has no call to rotate or revoke it yet; deleting the cluster ends it. It needs write access because it administers workloads, and the answer is never cached. A cluster that is not `running` answers 409 `cluster_not_running`; one whose credential is still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_kubeconfig(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">create_kubernetes_node_pool</a>(...) -> KubernetesOperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Adds a node pool to a running cluster. Answers 202 with the operation. Billing is asked about the pool's worker SKU and the plan's VM limit for its `replicas` (or `autoscaling.max_replicas`) first; a refusal is 402 `billing_denied`. Other refusals: 409 `node_pool_name_taken`, `cluster_not_running` or `operation_in_progress`; 422 `node_pool_limit`, `replica_limit` or a SKU error. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.create_kubernetes_node_pool(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+    name="workers",
+    sku_code="PERFORMA-2-4-80",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `KubernetesNodePoolCreate` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">delete_kubernetes_node_pool</a>(...) -> DeleteKubernetesNodePoolResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes the pool and its worker nodes. Answers 202 with the operation and a `deletion` object; the pool disappears from the cluster when the operation succeeds. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.delete_kubernetes_node_pool(
+    cluster_id="cluster_id",
+    node_pool_id="node_pool_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**node_pool_id:** `str` — The node pool's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">update_kubernetes_node_pool</a>(...) -> KubernetesOperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Sets a pool's size: a fixed `replicas` count (which also turns autoscaling off) or new `autoscaling` bounds. Answers 202 with the operation. Only the nodes a larger size adds are put to Billing; a refusal is 402 `billing_denied`. The same size answers 409 `replicas_unchanged` or `autoscaling_unchanged`; a pool that is not ready answers 409 `node_pool_not_ready`. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.update_kubernetes_node_pool(
+    cluster_id="cluster_id",
+    node_pool_id="node_pool_id",
+    workspace_id="710995",
+    replicas=3,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**node_pool_id:** `str` — The node pool's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**replicas:** `typing.Optional[int]` — A fixed worker count.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**autoscaling:** `typing.Optional[KubernetesAutoscaling]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_operation</a>(...) -> KubernetesOperation</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one cluster or node pool operation: its `state`, the `phase` it is in, and why it waits or failed. Read it every few seconds until `state` is `succeeded`, `failed` or `cancelled`. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_operation(
+    operation_id="operation_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**operation_id:** `str` — The operation's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
     
 </dd>
 </dl>

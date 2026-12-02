@@ -172,6 +172,26 @@ if typing.TYPE_CHECKING:
     from .firewall_rule_fields_protocol import FirewallRuleFieldsProtocol
     from .gpu_vm import GpuVm
     from .gpu_vm_status import GpuVmStatus
+    from .kubernetes_autoscaling import KubernetesAutoscaling
+    from .kubernetes_cluster import KubernetesCluster
+    from .kubernetes_cluster_connectivity import KubernetesClusterConnectivity
+    from .kubernetes_cluster_delete_preview import KubernetesClusterDeletePreview
+    from .kubernetes_cluster_endpoint import KubernetesClusterEndpoint
+    from .kubernetes_cluster_list import KubernetesClusterList
+    from .kubernetes_cluster_state import KubernetesClusterState
+    from .kubernetes_cluster_tier import KubernetesClusterTier
+    from .kubernetes_deletable_resource import KubernetesDeletableResource
+    from .kubernetes_kubeconfig import KubernetesKubeconfig
+    from .kubernetes_node_pool import KubernetesNodePool
+    from .kubernetes_node_pool_create import KubernetesNodePoolCreate
+    from .kubernetes_node_pool_state import KubernetesNodePoolState
+    from .kubernetes_operation import KubernetesOperation
+    from .kubernetes_operation_accepted import KubernetesOperationAccepted
+    from .kubernetes_operation_phase import KubernetesOperationPhase
+    from .kubernetes_operation_state import KubernetesOperationState
+    from .kubernetes_plans import KubernetesPlans
+    from .kubernetes_plans_tiers import KubernetesPlansTiers
+    from .kubernetes_tier_price import KubernetesTierPrice
     from .live_drift_summary import LiveDriftSummary
     from .load_balancer import LoadBalancer
     from .load_balancer_ccm_owner import LoadBalancerCcmOwner
@@ -192,6 +212,7 @@ if typing.TYPE_CHECKING:
     from .load_balancer_page import LoadBalancerPage
     from .load_balancer_region import LoadBalancerRegion
     from .load_balancer_region_capabilities import LoadBalancerRegionCapabilities
+    from .load_balancer_region_capabilities_target_kinds_item import LoadBalancerRegionCapabilitiesTargetKindsItem
     from .load_balancer_spec import LoadBalancerSpec
     from .load_balancer_spec_capacity_mode import LoadBalancerSpecCapacityMode
     from .load_balancer_spec_managed_by import LoadBalancerSpecManagedBy
@@ -456,6 +477,26 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FirewallRuleFieldsProtocol": ".firewall_rule_fields_protocol",
     "GpuVm": ".gpu_vm",
     "GpuVmStatus": ".gpu_vm_status",
+    "KubernetesAutoscaling": ".kubernetes_autoscaling",
+    "KubernetesCluster": ".kubernetes_cluster",
+    "KubernetesClusterConnectivity": ".kubernetes_cluster_connectivity",
+    "KubernetesClusterDeletePreview": ".kubernetes_cluster_delete_preview",
+    "KubernetesClusterEndpoint": ".kubernetes_cluster_endpoint",
+    "KubernetesClusterList": ".kubernetes_cluster_list",
+    "KubernetesClusterState": ".kubernetes_cluster_state",
+    "KubernetesClusterTier": ".kubernetes_cluster_tier",
+    "KubernetesDeletableResource": ".kubernetes_deletable_resource",
+    "KubernetesKubeconfig": ".kubernetes_kubeconfig",
+    "KubernetesNodePool": ".kubernetes_node_pool",
+    "KubernetesNodePoolCreate": ".kubernetes_node_pool_create",
+    "KubernetesNodePoolState": ".kubernetes_node_pool_state",
+    "KubernetesOperation": ".kubernetes_operation",
+    "KubernetesOperationAccepted": ".kubernetes_operation_accepted",
+    "KubernetesOperationPhase": ".kubernetes_operation_phase",
+    "KubernetesOperationState": ".kubernetes_operation_state",
+    "KubernetesPlans": ".kubernetes_plans",
+    "KubernetesPlansTiers": ".kubernetes_plans_tiers",
+    "KubernetesTierPrice": ".kubernetes_tier_price",
     "LiveDriftSummary": ".live_drift_summary",
     "LoadBalancer": ".load_balancer",
     "LoadBalancerCcmOwner": ".load_balancer_ccm_owner",
@@ -476,6 +517,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "LoadBalancerPage": ".load_balancer_page",
     "LoadBalancerRegion": ".load_balancer_region",
     "LoadBalancerRegionCapabilities": ".load_balancer_region_capabilities",
+    "LoadBalancerRegionCapabilitiesTargetKindsItem": ".load_balancer_region_capabilities_target_kinds_item",
     "LoadBalancerSpec": ".load_balancer_spec",
     "LoadBalancerSpecCapacityMode": ".load_balancer_spec_capacity_mode",
     "LoadBalancerSpecManagedBy": ".load_balancer_spec_managed_by",
@@ -764,6 +806,26 @@ __all__ = [
     "FirewallRuleFieldsProtocol",
     "GpuVm",
     "GpuVmStatus",
+    "KubernetesAutoscaling",
+    "KubernetesCluster",
+    "KubernetesClusterConnectivity",
+    "KubernetesClusterDeletePreview",
+    "KubernetesClusterEndpoint",
+    "KubernetesClusterList",
+    "KubernetesClusterState",
+    "KubernetesClusterTier",
+    "KubernetesDeletableResource",
+    "KubernetesKubeconfig",
+    "KubernetesNodePool",
+    "KubernetesNodePoolCreate",
+    "KubernetesNodePoolState",
+    "KubernetesOperation",
+    "KubernetesOperationAccepted",
+    "KubernetesOperationPhase",
+    "KubernetesOperationState",
+    "KubernetesPlans",
+    "KubernetesPlansTiers",
+    "KubernetesTierPrice",
     "LiveDriftSummary",
     "LoadBalancer",
     "LoadBalancerCcmOwner",
@@ -784,6 +846,7 @@ __all__ = [
     "LoadBalancerPage",
     "LoadBalancerRegion",
     "LoadBalancerRegionCapabilities",
+    "LoadBalancerRegionCapabilitiesTargetKindsItem",
     "LoadBalancerSpec",
     "LoadBalancerSpecCapacityMode",
     "LoadBalancerSpecManagedBy",
