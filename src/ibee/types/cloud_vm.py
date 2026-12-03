@@ -43,6 +43,11 @@ class CloudVm(UniversalBaseModel):
     OS template or image the VM was created from, as in `GET /compute/images`.
     """
 
+    managed_by: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    What manages the VM; null for a VM you manage yourself. `kubernetes` marks a worker VM of a Kubernetes cluster: start, stop, reboot and delete answer 403 on it, so change the cluster's node pools instead.
+    """
+
     name: typing.Optional[str] = pydantic.Field(default=None)
     """
     Display name of the VM.

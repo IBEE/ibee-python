@@ -8,6 +8,7 @@ from ..types.kubernetes_autoscaling import KubernetesAutoscaling
 from ..types.kubernetes_cluster import KubernetesCluster
 from ..types.kubernetes_cluster_delete_preview import KubernetesClusterDeletePreview
 from ..types.kubernetes_cluster_list import KubernetesClusterList
+from ..types.kubernetes_cluster_resources import KubernetesClusterResources
 from ..types.kubernetes_kubeconfig import KubernetesKubeconfig
 from ..types.kubernetes_node_pool_create import KubernetesNodePoolCreate
 from ..types.kubernetes_operation import KubernetesOperation
@@ -347,6 +348,49 @@ class KubernetesClient:
         )
         """
         _response = self._raw_client.get_kubernetes_cluster_delete_preview(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    def get_kubernetes_cluster_resources(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesClusterResources:
+        """
+        What the cluster's workers use, as the portal's Resources tab shows it: the VPC, subnet, NAT gateway and firewall group (`created_for_cluster` tells which a cluster delete may remove), and the block storage volumes created for the cluster's PersistentVolumeClaims. Each part is read on its own, so one service being down hides only its part: `network_details` is false when the network rows carry IDs only, and `volumes` is null when the volumes couldn't be read. Load balancers the cluster's Services create carry `kubernetes_uid` as their owner. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesClusterResources
+            Success.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.get_kubernetes_cluster_resources(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.get_kubernetes_cluster_resources(
             cluster_id, workspace_id=workspace_id, request_options=request_options
         )
         return _response.data
@@ -1001,6 +1045,57 @@ class AsyncKubernetesClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.get_kubernetes_cluster_delete_preview(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    async def get_kubernetes_cluster_resources(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesClusterResources:
+        """
+        What the cluster's workers use, as the portal's Resources tab shows it: the VPC, subnet, NAT gateway and firewall group (`created_for_cluster` tells which a cluster delete may remove), and the block storage volumes created for the cluster's PersistentVolumeClaims. Each part is read on its own, so one service being down hides only its part: `network_details` is false when the network rows carry IDs only, and `volumes` is null when the volumes couldn't be read. Load balancers the cluster's Services create carry `kubernetes_uid` as their owner. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesClusterResources
+            Success.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.get_kubernetes_cluster_resources(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_kubernetes_cluster_resources(
             cluster_id, workspace_id=workspace_id, request_options=request_options
         )
         return _response.data

@@ -23,6 +23,7 @@ class VmMetrics(UniversalBaseModel):
     """
     - `cloud`
     - `gpu`
+    - `vpu`
     """
 
     power_state: str = pydantic.Field()

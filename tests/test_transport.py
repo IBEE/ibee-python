@@ -245,6 +245,9 @@ def test_secret_id_issue_is_never_retried(failure: object) -> None:
     [
         ("POST", "compute/cloud-vms", True),
         ("POST", "compute/cloud-vms/vm-1/actions/start", False),
+        ("POST", "compute/gpu-vms", True),
+        ("POST", "compute/vpu-vms", True),
+        ("POST", "compute/vpu-vms/vm-1/actions/stop", False),
     ],
 )
 def test_never_retried_routes(method: str, path: str, never: bool) -> None:

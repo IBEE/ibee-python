@@ -24,6 +24,11 @@ class KubernetesClusterDeletePreview(UniversalBaseModel):
     Always empty for now; clusters don't create volumes yet.
     """
 
+    retained_volumes: typing.Optional[typing.List[KubernetesDeletableResource]] = pydantic.Field(default=None)
+    """
+    Block storage volumes the cluster's PersistentVolumeClaims created with a `Retain` reclaim policy. A cluster delete keeps them, and they stay billed until you delete them under Block Storage. Left out when there are none.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

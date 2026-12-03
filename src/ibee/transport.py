@@ -133,7 +133,7 @@ def raise_for_status(response: httpx.Response, idempotency_key: typing.Optional[
 
 
 #: VM creates (POST to these collections) are never retried.
-NEVER_RETRIED_CREATES = frozenset({"compute/cloud-vms", "compute/gpu-vms"})
+NEVER_RETRIED_CREATES = frozenset({"compute/cloud-vms", "compute/gpu-vms", "compute/vpu-vms"})
 
 
 def _never_retried(method: str, path: typing.Optional[str]) -> bool:

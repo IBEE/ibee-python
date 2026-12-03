@@ -2,6 +2,16 @@
 
 ## 0.12.0 (3 December 2026)
 
+- VPU VMs (contract 0.17.0, 266 operations). New `client.vpu_vms` with the same calls
+  as `client.gpu_vms`, minus resize, resize pre-check and events: `list_vpu_vms`
+  (one answer, no paging), `create_vpu_vm` (`vpu_model`, `vpu_count=1`, hourly
+  `billing_catalog`), `get_vpu_vm`, `delete_vpu_vm`, power, access, volumes, metrics,
+  snapshots, backups and restores. `compute_catalog.list_compute_plans(vm_type="vpu",
+  billing_interval="HOURLY")` and `list_compute_images(vm_type="vpu")` list VPU plans
+  (with `vpu_model`, `vpu_count`) and images.
+- Kubernetes: `kubernetes.get_kubernetes_cluster_resources(cluster_id)` (the cluster's
+  VPC, subnet, NAT gateway, firewall group and PVC volumes); the delete preview adds
+  `retained_volumes`. VM answers add `managed_by` (`kubernetes` on cluster workers).
 - Managed Kubernetes: clusters, node pools, operations, kubeconfig (contract 0.16.0,
   233 operations). New `client.kubernetes`: `list_kubernetes_plans`,
   `list_kubernetes_clusters`, `create_kubernetes_cluster`, `get_kubernetes_cluster`,

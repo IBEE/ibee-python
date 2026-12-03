@@ -97,6 +97,7 @@ if typing.TYPE_CHECKING:
     from .compute_plan_availability_reason import ComputePlanAvailabilityReason
     from .compute_plan_list import ComputePlanList
     from .compute_plan_pricing_status import ComputePlanPricingStatus
+    from .compute_plan_vpu_model import ComputePlanVpuModel
     from .compute_site import ComputeSite
     from .compute_site_list import ComputeSiteList
     from .container_registry import ContainerRegistry
@@ -178,10 +179,15 @@ if typing.TYPE_CHECKING:
     from .kubernetes_cluster_delete_preview import KubernetesClusterDeletePreview
     from .kubernetes_cluster_endpoint import KubernetesClusterEndpoint
     from .kubernetes_cluster_list import KubernetesClusterList
+    from .kubernetes_cluster_resources import KubernetesClusterResources
     from .kubernetes_cluster_state import KubernetesClusterState
     from .kubernetes_cluster_tier import KubernetesClusterTier
+    from .kubernetes_cluster_volume import KubernetesClusterVolume
+    from .kubernetes_cluster_volume_state import KubernetesClusterVolumeState
     from .kubernetes_deletable_resource import KubernetesDeletableResource
     from .kubernetes_kubeconfig import KubernetesKubeconfig
+    from .kubernetes_network_resource import KubernetesNetworkResource
+    from .kubernetes_network_resource_kind import KubernetesNetworkResourceKind
     from .kubernetes_node_pool import KubernetesNodePool
     from .kubernetes_node_pool_create import KubernetesNodePoolCreate
     from .kubernetes_node_pool_state import KubernetesNodePoolState
@@ -310,6 +316,9 @@ if typing.TYPE_CHECKING:
     from .vpc_connectivity_type import VpcConnectivityType
     from .vpc_detail import VpcDetail
     from .vpc_summary import VpcSummary
+    from .vpu_vm import VpuVm
+    from .vpu_vm_status import VpuVmStatus
+    from .vpu_vm_vpu_model import VpuVmVpuModel
 _dynamic_imports: typing.Dict[str, str] = {
     "AttachReservedIpRequest": ".attach_reserved_ip_request",
     "BackupFrequency": ".backup_frequency",
@@ -402,6 +411,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ComputePlanAvailabilityReason": ".compute_plan_availability_reason",
     "ComputePlanList": ".compute_plan_list",
     "ComputePlanPricingStatus": ".compute_plan_pricing_status",
+    "ComputePlanVpuModel": ".compute_plan_vpu_model",
     "ComputeSite": ".compute_site",
     "ComputeSiteList": ".compute_site_list",
     "ContainerRegistry": ".container_registry",
@@ -483,10 +493,15 @@ _dynamic_imports: typing.Dict[str, str] = {
     "KubernetesClusterDeletePreview": ".kubernetes_cluster_delete_preview",
     "KubernetesClusterEndpoint": ".kubernetes_cluster_endpoint",
     "KubernetesClusterList": ".kubernetes_cluster_list",
+    "KubernetesClusterResources": ".kubernetes_cluster_resources",
     "KubernetesClusterState": ".kubernetes_cluster_state",
     "KubernetesClusterTier": ".kubernetes_cluster_tier",
+    "KubernetesClusterVolume": ".kubernetes_cluster_volume",
+    "KubernetesClusterVolumeState": ".kubernetes_cluster_volume_state",
     "KubernetesDeletableResource": ".kubernetes_deletable_resource",
     "KubernetesKubeconfig": ".kubernetes_kubeconfig",
+    "KubernetesNetworkResource": ".kubernetes_network_resource",
+    "KubernetesNetworkResourceKind": ".kubernetes_network_resource_kind",
     "KubernetesNodePool": ".kubernetes_node_pool",
     "KubernetesNodePoolCreate": ".kubernetes_node_pool_create",
     "KubernetesNodePoolState": ".kubernetes_node_pool_state",
@@ -615,6 +630,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "VpcConnectivityType": ".vpc_connectivity_type",
     "VpcDetail": ".vpc_detail",
     "VpcSummary": ".vpc_summary",
+    "VpuVm": ".vpu_vm",
+    "VpuVmStatus": ".vpu_vm_status",
+    "VpuVmVpuModel": ".vpu_vm_vpu_model",
 }
 
 
@@ -731,6 +749,7 @@ __all__ = [
     "ComputePlanAvailabilityReason",
     "ComputePlanList",
     "ComputePlanPricingStatus",
+    "ComputePlanVpuModel",
     "ComputeSite",
     "ComputeSiteList",
     "ContainerRegistry",
@@ -812,10 +831,15 @@ __all__ = [
     "KubernetesClusterDeletePreview",
     "KubernetesClusterEndpoint",
     "KubernetesClusterList",
+    "KubernetesClusterResources",
     "KubernetesClusterState",
     "KubernetesClusterTier",
+    "KubernetesClusterVolume",
+    "KubernetesClusterVolumeState",
     "KubernetesDeletableResource",
     "KubernetesKubeconfig",
+    "KubernetesNetworkResource",
+    "KubernetesNetworkResourceKind",
     "KubernetesNodePool",
     "KubernetesNodePoolCreate",
     "KubernetesNodePoolState",
@@ -944,4 +968,7 @@ __all__ = [
     "VpcConnectivityType",
     "VpcDetail",
     "VpcSummary",
+    "VpuVm",
+    "VpuVmStatus",
+    "VpuVmVpuModel",
 ]
