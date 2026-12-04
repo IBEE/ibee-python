@@ -7,6 +7,15 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .types import (
+        ApiToken,
+        ApiTokenCreated,
+        ApiTokenList,
+        ApiTokenRevoked,
+        ApiTokenRevokedStatus,
+        ApiTokenScope,
+        ApiTokenScopeList,
+        ApiTokenStatus,
+        ApiTokenWorkspaceScope,
         AttachReservedIpRequest,
         BackupFrequency,
         BackupPolicy,
@@ -338,6 +347,7 @@ if typing.TYPE_CHECKING:
         UnprocessableEntityError,
     )
     from . import (
+        api_tokens,
         billing,
         block_storage,
         cdn,
@@ -461,6 +471,15 @@ if typing.TYPE_CHECKING:
         GetVpuVmMetricsTimeseriesRequestRange,
     )
 _dynamic_imports: typing.Dict[str, str] = {
+    "ApiToken": ".types",
+    "ApiTokenCreated": ".types",
+    "ApiTokenList": ".types",
+    "ApiTokenRevoked": ".types",
+    "ApiTokenRevokedStatus": ".types",
+    "ApiTokenScope": ".types",
+    "ApiTokenScopeList": ".types",
+    "ApiTokenStatus": ".types",
+    "ApiTokenWorkspaceScope": ".types",
     "AsyncIbee": ".client",
     "AttachReservedIpRequest": ".types",
     "AttachVpcNodeRequestConnectivity": ".vpcs",
@@ -876,6 +895,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "VpuVm": ".types",
     "VpuVmStatus": ".types",
     "VpuVmVpuModel": ".types",
+    "api_tokens": ".api_tokens",
     "billing": ".billing",
     "block_storage": ".block_storage",
     "cdn": ".cdn",
@@ -916,6 +936,15 @@ def __dir__():
 
 
 __all__ = [
+    "ApiToken",
+    "ApiTokenCreated",
+    "ApiTokenList",
+    "ApiTokenRevoked",
+    "ApiTokenRevokedStatus",
+    "ApiTokenScope",
+    "ApiTokenScopeList",
+    "ApiTokenStatus",
+    "ApiTokenWorkspaceScope",
     "AsyncIbee",
     "AttachReservedIpRequest",
     "AttachVpcNodeRequestConnectivity",
@@ -1331,6 +1360,7 @@ __all__ = [
     "VpuVm",
     "VpuVmStatus",
     "VpuVmVpuModel",
+    "api_tokens",
     "billing",
     "block_storage",
     "cdn",

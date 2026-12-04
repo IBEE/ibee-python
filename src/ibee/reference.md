@@ -9317,6 +9317,441 @@ client.billing.create_billing_topup(
 </dl>
 </details>
 
+## ApiTokens
+<details><summary><code>client.api_tokens.<a href="src/ibee/api_tokens/client.py">list</a>(...) -> ApiTokenList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the platform API tokens of the calling token's owner in its organization, newest first, including revoked and expired ones. Token values are never returned. Requires scope: api-tokens.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.api_tokens.list(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.api_tokens.<a href="src/ibee/api_tokens/client.py">create</a>(...) -> ApiTokenCreated</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a platform API token in the calling token's organization, owned by the same person, and returns its value once in `token`. The new token never gets more access than the calling token: every scope in `scopes` must be one the calling token holds (403 `scope_not_held`); `workspace_ids` must be workspaces the calling token can reach, and a token limited to some workspaces cannot create one for every workspace (403 `workspace_not_held`); `expires_at` cannot be later than the calling token's expiry (403 `expiry_exceeds_parent`). Leave out `workspace_ids` to get the calling token's workspaces and `expires_at` to get its expiry. The token's user must still be an Owner or Admin of the organization, identity-verified, and the organization must not be restricted, as for a token created in the portal. Requires scope: api-tokens.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+import datetime
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.api_tokens.create(
+    workspace_id="710995",
+    name="ci-deploy",
+    description="GitHub Actions deploys",
+    scopes=[
+        "vm.read",
+        "vm.write"
+    ],
+    workspace_ids=[
+        "907479"
+    ],
+    expires_at=datetime.datetime.fromisoformat("2027-06-30T00:00:00+00:00"),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**name:** `str` — What will use the token, for example `ci-deploy`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**scopes:** `typing.List[str]` — Scopes to grant, from `GET /api-token-scopes`. Each one must be held by the calling token.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — Optional note about the token.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_ids:** `typing.Optional[typing.List[str]]` — Workspaces the token may use. Leave out (or send an empty list) for the calling token's workspaces: every workspace when the calling token has every workspace. Each one must be reachable by the calling token.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expires_at:** `typing.Optional[datetime.datetime]` — When the token stops working (RFC 3339). Leave out for the calling token's expiry, or no expiry when the calling token has none. Never later than the calling token's expiry.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.api_tokens.<a href="src/ibee/api_tokens/client.py">get</a>(...) -> ApiToken</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one platform API token of the calling token's owner, without its value. 404 when the ID is unknown or belongs to another person or organization. Requires scope: api-tokens.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.api_tokens.get(
+    token_id="token_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**token_id:** `str` — The API token's ID (`id` in its answers).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.api_tokens.<a href="src/ibee/api_tokens/client.py">delete</a>(...) -> ApiTokenRevoked</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Revokes a platform API token of the calling token's owner. It stops working on its next call and cannot be restored; it stays listed with `status: revoked`. A token may revoke itself. Revoking an already revoked token answers 200 with the same shape. 404 when the ID is unknown or belongs to another person or organization. Requires scope: api-tokens.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.api_tokens.delete(
+    token_id="token_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**token_id:** `str` — The API token's ID (`id` in its answers).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.api_tokens.<a href="src/ibee/api_tokens/client.py">list_scopes</a>(...) -> ApiTokenScopeList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists every scope a platform API token can hold, with what it allows. A token you create can only get scopes the calling token holds. Requires scope: api-tokens.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.api_tokens.list_scopes(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## ComputeCatalog
 <details><summary><code>client.compute_catalog.<a href="src/ibee/compute_catalog/client.py">list_compute_sites</a>(...) -> ComputeSiteList</code></summary>
 <dl>

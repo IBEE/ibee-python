@@ -10,6 +10,7 @@ from .core.logging import LogConfig, Logger
 from .environment import IbeeEnvironment
 
 if typing.TYPE_CHECKING:
+    from .api_tokens.client import ApiTokensClient, AsyncApiTokensClient
     from .billing.client import AsyncBillingClient, BillingClient
     from .block_storage.client import AsyncBlockStorageClient, BlockStorageClient
     from .cdn.client import AsyncCdnClient, CdnClient
@@ -118,6 +119,7 @@ class BaseIbee:
         self._firewalls: typing.Optional[FirewallsClient] = None
         self._load_balancers: typing.Optional[LoadBalancersClient] = None
         self._billing: typing.Optional[BillingClient] = None
+        self._api_tokens: typing.Optional[ApiTokensClient] = None
         self._compute_catalog: typing.Optional[ComputeCatalogClient] = None
         self._cloud_vms: typing.Optional[CloudVmsClient] = None
         self._gpu_vms: typing.Optional[GpuVmsClient] = None
@@ -182,6 +184,14 @@ class BaseIbee:
 
             self._billing = BillingClient(client_wrapper=self._client_wrapper)
         return self._billing
+
+    @property
+    def api_tokens(self):
+        if self._api_tokens is None:
+            from .api_tokens.client import ApiTokensClient  # noqa: E402
+
+            self._api_tokens = ApiTokensClient(client_wrapper=self._client_wrapper)
+        return self._api_tokens
 
     @property
     def compute_catalog(self):
@@ -360,6 +370,7 @@ class AsyncBaseIbee:
         self._firewalls: typing.Optional[AsyncFirewallsClient] = None
         self._load_balancers: typing.Optional[AsyncLoadBalancersClient] = None
         self._billing: typing.Optional[AsyncBillingClient] = None
+        self._api_tokens: typing.Optional[AsyncApiTokensClient] = None
         self._compute_catalog: typing.Optional[AsyncComputeCatalogClient] = None
         self._cloud_vms: typing.Optional[AsyncCloudVmsClient] = None
         self._gpu_vms: typing.Optional[AsyncGpuVmsClient] = None
@@ -424,6 +435,14 @@ class AsyncBaseIbee:
 
             self._billing = AsyncBillingClient(client_wrapper=self._client_wrapper)
         return self._billing
+
+    @property
+    def api_tokens(self):
+        if self._api_tokens is None:
+            from .api_tokens.client import AsyncApiTokensClient  # noqa: E402
+
+            self._api_tokens = AsyncApiTokensClient(client_wrapper=self._client_wrapper)
+        return self._api_tokens
 
     @property
     def compute_catalog(self):

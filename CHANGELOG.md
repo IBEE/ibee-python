@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0 (4 December 2026)
+
+- API tokens (contract 0.18.0, 271 operations): `client.api_tokens.list/create/get/delete/list_scopes`
+  (sync and async), with the types `ApiToken`, `ApiTokenCreated` (adds `token`, returned
+  once), `ApiTokenList`, `ApiTokenRevoked`, `ApiTokenScope` and `ApiTokenScopeList`. Needs
+  scope `api-tokens.read` / `api-tokens.write`; a new token never gets more access than
+  the calling token (403 `scope_not_held`, `workspace_not_held`,
+  `expiry_exceeds_parent`). Leave out `workspace_ids` or `expires_at` to copy the
+  calling token's. Revoking a token also revokes the tokens it created. Like every
+  call, `workspace_id` comes from the client configuration unless you pass one.
+- Generate the SDK User-Agent with release version 0.13.0.
+
 ## 0.12.0 (3 December 2026)
 
 - VPU VMs (contract 0.17.0, 266 operations). New `client.vpu_vms` with the same calls

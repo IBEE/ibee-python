@@ -2,7 +2,7 @@
 
 Official Python SDK for the IBEE Solutions API: cloud and GPU VMs, Managed Kubernetes,
 VPC networking, Reserved IPs, firewalls, regional load balancers, Object Storage, Block
-Storage, CDN, Secret Manager, Container Registry and the organization wallet.
+Storage, CDN, Secret Manager, Container Registry, the organization wallet and API tokens.
 
 The API manages resources. Data stays on each product's own endpoint, with the
 clients that already exist for it: files over the S3 API
@@ -159,6 +159,34 @@ token = client.container_registry.create_container_registry_access_token(
 The registry service asks Billing and answers; the SDK sends the request as given.
 `upgrade_container_registry_package` gets a random `Idempotency-Key` when you pass no
 `idempotency_key`, like the other keyed writes.
+
+### API tokens
+
+A token with `api-tokens.write` can create, list, read and revoke the API tokens of
+its owner in its organization. A new token never gets more access than the token that
+creates it: a scope it does not hold answers 403 `scope_not_held`, a workspace it
+cannot reach 403 `workspace_not_held`, and a later expiry 403 `expiry_exceeds_parent`.
+
+```python
+from datetime import datetime, timezone
+
+scopes = [s.scope for s in client.api_tokens.list_scopes().items]
+
+created = client.api_tokens.create(
+    name="ci-deploy",
+    description="GitHub Actions deploys",
+    scopes=["vm.read", "vm.write"],
+    workspace_ids=["907479"],  # leave out for the calling token's workspaces
+    expires_at=datetime(2027, 6, 30, tzinfo=timezone.utc),  # leave out for the calling token's expiry
+)
+print(created.token)  # returned once: store it straight away
+
+for token in client.api_tokens.list().items:
+    print(token.id, token.name, token.status)  # values are never returned again
+
+client.api_tokens.get(created.id)
+client.api_tokens.delete(created.id)  # revokes it and every token it created
+```
 
 The full method list is in [`src/ibee/reference.md`](src/ibee/reference.md).
 

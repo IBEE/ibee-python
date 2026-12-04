@@ -6,6 +6,15 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .api_token import ApiToken
+    from .api_token_created import ApiTokenCreated
+    from .api_token_list import ApiTokenList
+    from .api_token_revoked import ApiTokenRevoked
+    from .api_token_revoked_status import ApiTokenRevokedStatus
+    from .api_token_scope import ApiTokenScope
+    from .api_token_scope_list import ApiTokenScopeList
+    from .api_token_status import ApiTokenStatus
+    from .api_token_workspace_scope import ApiTokenWorkspaceScope
     from .attach_reserved_ip_request import AttachReservedIpRequest
     from .backup_frequency import BackupFrequency
     from .backup_policy import BackupPolicy
@@ -320,6 +329,15 @@ if typing.TYPE_CHECKING:
     from .vpu_vm_status import VpuVmStatus
     from .vpu_vm_vpu_model import VpuVmVpuModel
 _dynamic_imports: typing.Dict[str, str] = {
+    "ApiToken": ".api_token",
+    "ApiTokenCreated": ".api_token_created",
+    "ApiTokenList": ".api_token_list",
+    "ApiTokenRevoked": ".api_token_revoked",
+    "ApiTokenRevokedStatus": ".api_token_revoked_status",
+    "ApiTokenScope": ".api_token_scope",
+    "ApiTokenScopeList": ".api_token_scope_list",
+    "ApiTokenStatus": ".api_token_status",
+    "ApiTokenWorkspaceScope": ".api_token_workspace_scope",
     "AttachReservedIpRequest": ".attach_reserved_ip_request",
     "BackupFrequency": ".backup_frequency",
     "BackupPolicy": ".backup_policy",
@@ -658,6 +676,15 @@ def __dir__():
 
 
 __all__ = [
+    "ApiToken",
+    "ApiTokenCreated",
+    "ApiTokenList",
+    "ApiTokenRevoked",
+    "ApiTokenRevokedStatus",
+    "ApiTokenScope",
+    "ApiTokenScopeList",
+    "ApiTokenStatus",
+    "ApiTokenWorkspaceScope",
     "AttachReservedIpRequest",
     "BackupFrequency",
     "BackupPolicy",

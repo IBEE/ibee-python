@@ -296,3 +296,45 @@ def test_manual_backup_and_cancel_keep_the_public_paths(family: str) -> None:
         ("POST", f"compute/{family}-vm-backups/restores/restore-1/actions/cancel"),
     ]
     assert rec.body(0) == {}  # billing_catalog is inherited from the policy
+
+
+# api tokens (contract 0.18.0) ------------------------------------------------------
+
+API_TOKEN = {
+    "id": "cred_1", "name": "ci-deploy", "description": "GitHub Actions deploys", "scopes": ["vm.read", "vm.write"],
+    "workspace_scope": "selected", "workspace_ids": ["907479"], "status": "active",
+    "token_prefix": "ibee_prod_key_ab12", "expires_at": "2027-06-30T00:00:00Z", "last_used_at": None,
+    "created_at": "2026-12-02T10:00:00Z",
+}
+
+
+def test_api_tokens_list_create_get_delete_and_scopes() -> None:
+    import datetime as dt
+
+    rec = Recorder(
+        (200, {"items": [{"scope": "vm.read", "description": "View Cloud and GPU VMs."}]}),
+        (201, {**API_TOKEN, "token": "ibee_prod_key_secret"}),
+        (200, {"items": [API_TOKEN], "total": 1}),
+        (200, API_TOKEN),
+        (200, {"id": "cred_1", "status": "revoked", "revoked_at": "2026-12-02T11:00:00Z"}),
+    )
+    tokens = client(rec, workspace_id=WS).api_tokens
+    assert tokens.list_scopes().items[0].scope == "vm.read"
+    created = tokens.create(
+        name="ci-deploy", description="GitHub Actions deploys", scopes=["vm.read", "vm.write"],
+        workspace_ids=["907479"], expires_at=dt.datetime(2027, 6, 30, tzinfo=dt.timezone.utc),
+    )
+    assert (created.id, created.token, created.workspace_scope) == ("cred_1", "ibee_prod_key_secret", "selected")
+    assert rec.body(1) == {
+        "name": "ci-deploy", "description": "GitHub Actions deploys", "scopes": ["vm.read", "vm.write"],
+        "workspace_ids": ["907479"], "expires_at": "2027-06-30T00:00:00Z",
+    }
+    listed = tokens.list()
+    assert (listed.total, listed.items[0].status) == (1, "active")
+    assert tokens.get("cred_1").name == "ci-deploy"
+    assert tokens.delete("cred_1").status == "revoked"
+    assert _calls(rec) == [
+        ("GET", "api-token-scopes"), ("POST", "api-tokens"), ("GET", "api-tokens"),
+        ("GET", "api-tokens/cred_1"), ("DELETE", "api-tokens/cred_1"),
+    ]
+    assert all(r.url.params["workspace_id"] == WS for r in rec.requests)
