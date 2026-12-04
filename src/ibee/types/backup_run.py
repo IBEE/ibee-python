@@ -62,7 +62,7 @@ class BackupRun(UniversalBaseModel):
 
     vm_type: typing.Optional[str] = pydantic.Field(default=None)
     """
-    `cloud` or `gpu`. Default `cloud`.
+    `cloud`, `gpu` or `vpu`. Default `cloud`.
     """
 
     vm_name: typing.Optional[str] = pydantic.Field(default=None)

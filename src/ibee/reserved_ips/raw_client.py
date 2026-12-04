@@ -27,6 +27,7 @@ from ..errors.unprocessable_entity_error import UnprocessableEntityError
 from ..types.delete_result import DeleteResult
 from ..types.error import Error
 from ..types.reserved_ip import ReservedIp
+from .types.detach_reserved_ip_response import DetachReservedIpResponse
 from pydantic import ValidationError
 
 # this is used as the default value for optional parameters
@@ -1583,7 +1584,7 @@ class RawReservedIpsClient:
         *,
         workspace_id: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[ReservedIp]:
+    ) -> HttpResponse[DetachReservedIpResponse]:
         """
         Detaches a reserved public IP from its VM. The address stays reserved in your workspace. Requires scope: network.write.
 
@@ -1600,8 +1601,8 @@ class RawReservedIpsClient:
 
         Returns
         -------
-        HttpResponse[ReservedIp]
-            Reserved IP detached successfully.
+        HttpResponse[DetachReservedIpResponse]
+            Reserved IP detached successfully. The answer carries `deletion` with state `detached`.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"networking/reserved-ips/{encode_path_param(reserved_ip_id)}/detach",
@@ -1614,9 +1615,9 @@ class RawReservedIpsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ReservedIp,
+                    DetachReservedIpResponse,
                     parse_obj_as(
-                        type_=ReservedIp,  # type: ignore
+                        type_=DetachReservedIpResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -3519,7 +3520,7 @@ class AsyncRawReservedIpsClient:
         *,
         workspace_id: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[ReservedIp]:
+    ) -> AsyncHttpResponse[DetachReservedIpResponse]:
         """
         Detaches a reserved public IP from its VM. The address stays reserved in your workspace. Requires scope: network.write.
 
@@ -3536,8 +3537,8 @@ class AsyncRawReservedIpsClient:
 
         Returns
         -------
-        AsyncHttpResponse[ReservedIp]
-            Reserved IP detached successfully.
+        AsyncHttpResponse[DetachReservedIpResponse]
+            Reserved IP detached successfully. The answer carries `deletion` with state `detached`.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"networking/reserved-ips/{encode_path_param(reserved_ip_id)}/detach",
@@ -3550,9 +3551,9 @@ class AsyncRawReservedIpsClient:
         try:
             if 200 <= _response.status_code < 300:
                 _data = typing.cast(
-                    ReservedIp,
+                    DetachReservedIpResponse,
                     parse_obj_as(
-                        type_=ReservedIp,  # type: ignore
+                        type_=DetachReservedIpResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )

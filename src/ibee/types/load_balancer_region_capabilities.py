@@ -4,6 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .load_balancer_region_capabilities_target_kinds_item import LoadBalancerRegionCapabilitiesTargetKindsItem
 
 
 class LoadBalancerRegionCapabilities(UniversalBaseModel):
@@ -19,6 +20,18 @@ class LoadBalancerRegionCapabilities(UniversalBaseModel):
     private_targets: typing.Optional[bool] = pydantic.Field(default=None)
     """
     Targets can be private addresses in a VPC. When false, use VMs or addresses the region reaches publicly; a private target answers 422 `target_not_usable`.
+    """
+
+    public_ip_targets: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    A load balancer without a VPC accepts the public IPv4 address of one of your VMs in this region and workspace as an `ip` target. Other addresses, including servers outside IBEE, are refused with 422 `target_not_usable`.
+    """
+
+    target_kinds: typing.Optional[typing.List[LoadBalancerRegionCapabilitiesTargetKindsItem]] = pydantic.Field(
+        default=None
+    )
+    """
+    The target kinds this region accepts: `vm`, plus `ip` where `private_targets` or `public_ip_targets` is true. Absent from older services, which accept `vm`.
     """
 
     if IS_PYDANTIC_V2:

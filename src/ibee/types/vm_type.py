@@ -2,4 +2,4 @@
 
 import typing
 
-VmType = typing.Union[typing.Literal["cloud", "gpu"], typing.Any]
+VmType = typing.Union[typing.Literal["cloud", "gpu", "vpu"], typing.Any]

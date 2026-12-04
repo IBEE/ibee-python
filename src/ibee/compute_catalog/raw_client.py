@@ -204,6 +204,7 @@ class RawComputeCatalogClient:
             Kind of VM the plans are for. Required.
             - `cloud`
             - `gpu`
+            - `vpu`: VPU plans are sold hourly only, and are listed hourly unless you ask otherwise.
 
         workspace_id : typing.Optional[str]
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
@@ -216,8 +217,8 @@ class RawComputeCatalogClient:
 
         billing_interval : typing.Optional[BillingInterval]
             Billing period to quote prices for.
-            - `HOURLY`
-            - `MONTHLY` (default)
+            - `HOURLY`: the default for `vm_type=vpu`.
+            - `MONTHLY`: the default for `cloud` and `gpu`. VPU has no monthly plans, so `vm_type=vpu` with `MONTHLY` lists none.
 
         include_availability : typing.Optional[bool]
             Check advisory placement by default when site_id is supplied. Set false for pricing-only discovery. This does not reserve stock.
@@ -408,6 +409,7 @@ class RawComputeCatalogClient:
             Kind of VM the images are for. Required.
             - `cloud`
             - `gpu`
+            - `vpu`: the Ubuntu images the portal offers for VPU VMs.
 
         workspace_id : typing.Optional[str]
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
@@ -1065,6 +1067,7 @@ class AsyncRawComputeCatalogClient:
             Kind of VM the plans are for. Required.
             - `cloud`
             - `gpu`
+            - `vpu`: VPU plans are sold hourly only, and are listed hourly unless you ask otherwise.
 
         workspace_id : typing.Optional[str]
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
@@ -1077,8 +1080,8 @@ class AsyncRawComputeCatalogClient:
 
         billing_interval : typing.Optional[BillingInterval]
             Billing period to quote prices for.
-            - `HOURLY`
-            - `MONTHLY` (default)
+            - `HOURLY`: the default for `vm_type=vpu`.
+            - `MONTHLY`: the default for `cloud` and `gpu`. VPU has no monthly plans, so `vm_type=vpu` with `MONTHLY` lists none.
 
         include_availability : typing.Optional[bool]
             Check advisory placement by default when site_id is supplied. Set false for pricing-only discovery. This does not reserve stock.
@@ -1269,6 +1272,7 @@ class AsyncRawComputeCatalogClient:
             Kind of VM the images are for. Required.
             - `cloud`
             - `gpu`
+            - `vpu`: the Ubuntu images the portal offers for VPU VMs.
 
         workspace_id : typing.Optional[str]
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.

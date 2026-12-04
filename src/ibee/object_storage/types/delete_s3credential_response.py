@@ -3,12 +3,26 @@
 import typing
 
 import pydantic
-from ...core.pydantic_utilities import IS_PYDANTIC_V2
-from ...types.deletion_answer import DeletionAnswer
-from ...types.s3credential_revoked import S3CredentialRevoked
+from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ...types.deletion_state import DeletionState
 
 
-class DeleteS3CredentialResponse(S3CredentialRevoked, DeletionAnswer):
+class DeleteS3CredentialResponse(UniversalBaseModel):
+    success: bool = pydantic.Field()
+    """
+    True when the key pair was revoked.
+    """
+
+    message: str = pydantic.Field()
+    """
+    Human-readable result.
+    """
+
+    deletion: typing.Optional[DeletionState] = pydantic.Field(default=None)
+    """
+    What happened to the key; its `state` is `revoked`.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

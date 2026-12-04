@@ -8,12 +8,13 @@ from .billing_interval import BillingInterval
 from .compute_plan_availability import ComputePlanAvailability
 from .compute_plan_availability_reason import ComputePlanAvailabilityReason
 from .compute_plan_pricing_status import ComputePlanPricingStatus
+from .compute_plan_vpu_model import ComputePlanVpuModel
 from .vm_type import VmType
 
 
 class ComputePlan(UniversalBaseModel):
     """
-    A billable compute plan: the vCPU, memory, root-disk and (for GPU plans) GPU shape, with its catalog price.
+    A billable compute plan: the vCPU, memory, root-disk and (for GPU and VPU plans) accelerator shape, with its catalog price.
     """
 
     plan_id: str = pydantic.Field()
@@ -60,6 +61,16 @@ class ComputePlan(UniversalBaseModel):
     gpu_memory_gb: typing.Optional[float] = pydantic.Field(default=None)
     """
     GPU memory in GB as listed in the catalog; null for cloud plans.
+    """
+
+    vpu_model: typing.Optional[ComputePlanVpuModel] = pydantic.Field(default=None)
+    """
+    VPU card model for VPU plans; send it as `vpu_model` when creating a VPU VM. Null for other plans.
+    """
+
+    vpu_count: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    VPU cards included; 1 for VPU plans, 0 for other plans.
     """
 
     selectable: bool = pydantic.Field()

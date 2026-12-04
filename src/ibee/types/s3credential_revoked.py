@@ -4,6 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .deletion_state import DeletionState
 
 
 class S3CredentialRevoked(UniversalBaseModel):
@@ -19,6 +20,11 @@ class S3CredentialRevoked(UniversalBaseModel):
     message: str = pydantic.Field()
     """
     Human-readable result.
+    """
+
+    deletion: typing.Optional[DeletionState] = pydantic.Field(default=None)
+    """
+    What happened to the key; its `state` is `revoked`.
     """
 
     if IS_PYDANTIC_V2:

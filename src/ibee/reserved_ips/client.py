@@ -7,6 +7,7 @@ from ..core.request_options import RequestOptions
 from ..types.delete_result import DeleteResult
 from ..types.reserved_ip import ReservedIp
 from .raw_client import AsyncRawReservedIpsClient, RawReservedIpsClient
+from .types.detach_reserved_ip_response import DetachReservedIpResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -445,7 +446,7 @@ class ReservedIpsClient:
         *,
         workspace_id: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ReservedIp:
+    ) -> DetachReservedIpResponse:
         """
         Detaches a reserved public IP from its VM. The address stays reserved in your workspace. Requires scope: network.write.
 
@@ -462,8 +463,8 @@ class ReservedIpsClient:
 
         Returns
         -------
-        ReservedIp
-            Reserved IP detached successfully.
+        DetachReservedIpResponse
+            Reserved IP detached successfully. The answer carries `deletion` with state `detached`.
 
         Examples
         --------
@@ -1041,7 +1042,7 @@ class AsyncReservedIpsClient:
         *,
         workspace_id: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> ReservedIp:
+    ) -> DetachReservedIpResponse:
         """
         Detaches a reserved public IP from its VM. The address stays reserved in your workspace. Requires scope: network.write.
 
@@ -1058,8 +1059,8 @@ class AsyncReservedIpsClient:
 
         Returns
         -------
-        ReservedIp
-            Reserved IP detached successfully.
+        DetachReservedIpResponse
+            Reserved IP detached successfully. The answer carries `deletion` with state `detached`.
 
         Examples
         --------

@@ -18,11 +18,13 @@ if typing.TYPE_CHECKING:
     from .container_registry.client import AsyncContainerRegistryClient, ContainerRegistryClient
     from .firewalls.client import AsyncFirewallsClient, FirewallsClient
     from .gpu_vms.client import AsyncGpuVmsClient, GpuVmsClient
+    from .kubernetes.client import AsyncKubernetesClient, KubernetesClient
     from .load_balancers.client import AsyncLoadBalancersClient, LoadBalancersClient
     from .object_storage.client import AsyncObjectStorageClient, ObjectStorageClient
     from .reserved_ips.client import AsyncReservedIpsClient, ReservedIpsClient
     from .secret_manager.client import AsyncSecretManagerClient, SecretManagerClient
     from .vpcs.client import AsyncVpcsClient, VpcsClient
+    from .vpu_vms.client import AsyncVpuVmsClient, VpuVmsClient
 
 
 class BaseIbee:
@@ -122,6 +124,8 @@ class BaseIbee:
         self._block_storage: typing.Optional[BlockStorageClient] = None
         self._cdn: typing.Optional[CdnClient] = None
         self._container_registry: typing.Optional[ContainerRegistryClient] = None
+        self._vpu_vms: typing.Optional[VpuVmsClient] = None
+        self._kubernetes: typing.Optional[KubernetesClient] = None
 
     @property
     def secret_manager(self):
@@ -226,6 +230,22 @@ class BaseIbee:
 
             self._container_registry = ContainerRegistryClient(client_wrapper=self._client_wrapper)
         return self._container_registry
+
+    @property
+    def vpu_vms(self):
+        if self._vpu_vms is None:
+            from .vpu_vms.client import VpuVmsClient  # noqa: E402
+
+            self._vpu_vms = VpuVmsClient(client_wrapper=self._client_wrapper)
+        return self._vpu_vms
+
+    @property
+    def kubernetes(self):
+        if self._kubernetes is None:
+            from .kubernetes.client import KubernetesClient  # noqa: E402
+
+            self._kubernetes = KubernetesClient(client_wrapper=self._client_wrapper)
+        return self._kubernetes
 
 
 def _make_default_async_client(
@@ -346,6 +366,8 @@ class AsyncBaseIbee:
         self._block_storage: typing.Optional[AsyncBlockStorageClient] = None
         self._cdn: typing.Optional[AsyncCdnClient] = None
         self._container_registry: typing.Optional[AsyncContainerRegistryClient] = None
+        self._vpu_vms: typing.Optional[AsyncVpuVmsClient] = None
+        self._kubernetes: typing.Optional[AsyncKubernetesClient] = None
 
     @property
     def secret_manager(self):
@@ -450,6 +472,22 @@ class AsyncBaseIbee:
 
             self._container_registry = AsyncContainerRegistryClient(client_wrapper=self._client_wrapper)
         return self._container_registry
+
+    @property
+    def vpu_vms(self):
+        if self._vpu_vms is None:
+            from .vpu_vms.client import AsyncVpuVmsClient  # noqa: E402
+
+            self._vpu_vms = AsyncVpuVmsClient(client_wrapper=self._client_wrapper)
+        return self._vpu_vms
+
+    @property
+    def kubernetes(self):
+        if self._kubernetes is None:
+            from .kubernetes.client import AsyncKubernetesClient  # noqa: E402
+
+            self._kubernetes = AsyncKubernetesClient(client_wrapper=self._client_wrapper)
+        return self._kubernetes
 
 
 def _get_base_url(*, base_url: typing.Optional[str] = None, environment: IbeeEnvironment) -> str:

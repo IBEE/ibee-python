@@ -1836,7 +1836,7 @@ client.object_storage.create_bucket(
 <dl>
 <dd>
 
-**name:** `str` — Unique bucket name within the workspace.
+**name:** `str` — Unique bucket name within the workspace. The longest name allowed is 63 characters minus the workspace ID's length minus 2 (55 for a 6-digit workspace ID); a longer name answers 400 with the limit.
     
 </dd>
 </dl>
@@ -2834,7 +2834,7 @@ client.object_storage.set_bucket_object_lock(
 <dl>
 <dd>
 
-**rule:** `typing.Optional[DefaultRetention]` — New default retention, or null to remove it.
+**rule:** `typing.Optional[DefaultRetention]` — New default retention, or null to remove it. Object Lock itself stays enabled on the bucket (it can't be turned off), and objects already stored keep their own retention.
     
 </dd>
 </dl>
@@ -4075,7 +4075,7 @@ client.object_storage.get_s3credential(
 <dl>
 <dd>
 
-Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke; the portal deletes revoked credentials only. Requires scope: object-storage.write.
+Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke: an active key answers 409 ("revoke it first") and keeps working. Requires scope: object-storage.write.
 </dd>
 </dl>
 </dd>
@@ -7149,7 +7149,7 @@ client.reserved_ips.attach_reserved_ip_direct(
 </dl>
 </details>
 
-<details><summary><code>client.reserved_ips.<a href="src/ibee/reserved_ips/client.py">detach_reserved_ip</a>(...) -> ReservedIp</code></summary>
+<details><summary><code>client.reserved_ips.<a href="src/ibee/reserved_ips/client.py">detach_reserved_ip</a>(...) -> DetachReservedIpResponse</code></summary>
 <dl>
 <dd>
 
@@ -8507,7 +8507,7 @@ client.load_balancers.list_load_balancers(
 <dl>
 <dd>
 
-Creates a load balancer from a full specification. Answers 202 with an operation to read with getLoadBalancerOperation. Targets are checked before anything is reserved: a VM the region cannot reach (for example one without a public IP), or a private target in a region whose `capabilities.private_targets` is false (see listLoadBalancerRegions), answers 422 `target_not_usable`. Billed per node-hour; a Billing refusal is 402 `billing_denied` with `billing_reason`. Requires scope: load-balancer.write.
+Creates a load balancer from a full specification. Answers 202 with an operation to read with getLoadBalancerOperation. Targets are checked before anything is reserved: a VM the region cannot reach (for example one without a public IP), a private IP target without a VPC, or a private target in a region whose `capabilities.private_targets` is false (see listLoadBalancerRegions), answers 422 `target_not_usable`; a VM listed by ID and again by its IP on the same port answers 422 `duplicate_target`. Billed per node-hour; a Billing refusal is 402 `billing_denied` with `billing_reason`. Requires scope: load-balancer.write.
 </dd>
 </dl>
 </dd>
@@ -9450,6 +9450,7 @@ client.compute_catalog.list_compute_plans(
 Kind of VM the plans are for. Required.
 - `cloud`
 - `gpu`
+- `vpu`: VPU plans are sold hourly only, and are listed hourly unless you ask otherwise.
     
 </dd>
 </dl>
@@ -9484,8 +9485,8 @@ Kind of VM the plans are for. Required.
 **billing_interval:** `typing.Optional[BillingInterval]` 
 
 Billing period to quote prices for.
-- `HOURLY`
-- `MONTHLY` (default)
+- `HOURLY`: the default for `vm_type=vpu`.
+- `MONTHLY`: the default for `cloud` and `gpu`. VPU has no monthly plans, so `vm_type=vpu` with `MONTHLY` lists none.
     
 </dd>
 </dl>
@@ -9588,6 +9589,7 @@ client.compute_catalog.list_compute_images(
 Kind of VM the images are for. Required.
 - `cloud`
 - `gpu`
+- `vpu`: the Ubuntu images the portal offers for VPU VMs.
     
 </dd>
 </dl>
@@ -21373,6 +21375,4246 @@ client.container_registry.get_container_registry_metrics(
 <dd>
 
 **range:** `typing.Optional[GetContainerRegistryMetricsRequestRange]` — Time window.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## VpuVms
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">list_vpu_vms</a>(...) -> typing.List[VpuVm]</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns every VPU VM in the workspace in one answer, as the portal's VPU VMs page lists them; there is no paging. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.list_vpu_vms(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">create_vpu_vm</a>(...) -> OperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a VM with one dedicated video processing unit (VPU) card. Take `site_id`, `plan_id`, `billing_catalog` and the plan's `cpu`, `ram_mb`, `disk_gb` and `vpu_model` from `GET /compute/plans?vm_type=vpu&billing_interval=HOURLY`, and `template_id` from `GET /compute/images?vm_type=vpu`. VPU VMs are billed hourly only, run Linux, and get one card of the plan's model; a create that doesn't match the plan answers 422, and one whose plan isn't sold at the site answers 409. Your plan tier sets how many VPU VMs you can run; a create past it is refused. Returns an operation you can poll for status. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If you received an `operation_id`, poll its status. If the create response was lost, repeat the identical request body with the original `X-Idempotency-Key` to recover the same operation. Keep the same body and key while the outcome is uncertain; a new key starts a separate create. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee, ComputeBillingSelection
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.create_vpu_vm(
+    workspace_id="710995",
+    name="transcode-01",
+    site_id="68b99bd78a8eda32ff3f16ea",
+    os_distro="ubuntu",
+    os_type="linux",
+    template_id="tmpl_ubuntu_2404_vpu",
+    cpu=8,
+    ram_mb=32768,
+    vpu_model="quadra-t1u",
+    plan_id="019f25b7-c1b3-7a9e-bfb9-8c83e323b517",
+    billing_catalog=ComputeBillingSelection(
+        sku_id="sku_id",
+        sku_code="sku_code",
+        billing_interval="HOURLY",
+        committed=False,
+        commitment_period="HOURLY",
+        unit_price_minor=1,
+        price_currency="INR",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**name:** `str` — Display name for the virtual machine.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**site_id:** `str` — Placement site ID from `GET /compute/sites`. Required: the API refuses a create without it (400 `invalid_site_id`). Use the same value when filtering plans and images.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**os_distro:** `str` — Operating system distribution (e.g. ubuntu, centos, debian, rocky).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**os_type:** `CreateVpuVmRequestOsType` — Operating system family.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**template_id:** `str` — VPU template ID from `GET /compute/images?vm_type=vpu`. VPU VMs run Linux only.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**cpu:** `int` — Number of vCPUs.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ram_mb:** `int` — RAM in megabytes.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**vpu_model:** `CreateVpuVmRequestVpuModel` — The plan's VPU card model, `included_usage.vpu_model` in the catalog. Must match the plan.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**plan_id:** `str` — Billable VPU plan ID returned by the compute catalog.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**billing_catalog:** `ComputeBillingSelection` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**disk_gb:** `typing.Optional[int]` — Root disk size in gigabytes.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**vpu_count:** `typing.Optional[int]` — VPU cards to attach. Always 1.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ssh_key_ids:** `typing.Optional[typing.List[str]]` — SSH key IDs to inject into the VM.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**ssh_keys:** `typing.Optional[typing.List[str]]` — Inline public SSH keys to install on the VM, in addition to the keys referenced by `ssh_key_ids`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**vpc_id:** `typing.Optional[str]` — VPC to launch the VM into. Send it together with `subnet_id`; one without the other is refused. Omit both to launch on the public provider network.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**subnet_id:** `typing.Optional[str]` — Subnet of `vpc_id` for the VM's VPC NIC. Send it together with `vpc_id`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**network_connectivity:** `typing.Optional[CreateVpuVmRequestNetworkConnectivity]` — How the VM reaches the internet. With a VPC it defaults to `private`. Without a VPC it is accepted only as `public_ip` together with `reserved_public_ip_id`, which attaches that Reserved IP on the public provider network. `public_ip` is refused on a `nat_gateway` VPC, and on a `private` VPC it needs `reserved_public_ip_id`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**vpc_attachment_mode:** `typing.Optional[CreateVpuVmRequestVpcAttachmentMode]` — VPU VMs support only `primary`: with a VPC, the VPC NIC is the VM's only NIC. `secondary` is refused with 400.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**reserved_public_ip_id:** `typing.Optional[str]` — Reserved IP to attach at launch. Needs `network_connectivity: public_ip`. Accepted with a VPC or, without one, on the public provider network.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**tags:** `typing.Optional[typing.List[str]]` — Arbitrary tags for filtering and organization.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm</a>(...) -> VpuVm</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns a single VPU VM. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">delete_vpu_vm</a>(...) -> DeleteVpuVmResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes a VPU VM. Returns an operation you can poll for status. A VM with an automatically assigned public IP needs `public_ip_action` in the body. If the VM's IP is already a Reserved IP, send no body: `release` and `reserve` are both refused with 400. The IP stays in the workspace and keeps billing until you release it from Reserved IPs. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If your client times out, read the status; never resubmit the request. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.delete_vpu_vm(
+    vm_id="vm_id",
+    workspace_id="710995",
+    public_ip_action="release",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `VmDeleteRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">start_vpu_vm</a>(...) -> OperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Starts a stopped VPU VM. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If your client times out, read the status; never resubmit the request. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.start_vpu_vm(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `PowerActionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">stop_vpu_vm</a>(...) -> OperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Stops a running VPU VM. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If your client times out, read the status; never resubmit the request. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.stop_vpu_vm(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `PowerActionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">reboot_vpu_vm</a>(...) -> OperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Reboots a VPU VM. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If your client times out, read the status; never resubmit the request. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.reboot_vpu_vm(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `PowerActionRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_metrics</a>(...) -> VmMetrics</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns current resource-usage metrics for a VPU VM. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_metrics(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">update_vpu_vm_access</a>(...) -> OperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Adds or removes SSH keys, resets the Linux user password, or changes SSH password authentication on a VPU VM without rebooting it or interrupting running workloads. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If your client times out, read the status; never resubmit the request. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.update_vpu_vm_access(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `VmAccessUpdateRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">attach_vpu_vm_volume</a>(...) -> OperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Attaches a persistent block storage volume to a VPU VM, for media files and working data. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If your client times out, read the status; never resubmit the request. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee, BillingCatalogSelection
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.attach_vpu_vm_volume(
+    vm_id="vm_id",
+    workspace_id="710995",
+    volume_id="volume_id",
+    billing_catalog=BillingCatalogSelection(
+        sku_id="sku_id",
+        sku_code="sku_code",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `VmAttachVolumeRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">detach_vpu_vm_volume</a>(...) -> OperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Detaches a persistent block storage volume from a VPU VM. Stop jobs using it and unmount its filesystem in the guest first unless force is used. Asynchronous: the response carries `operation_id`; poll `GET /compute/operations/{operation_id}` until `status` is `succeeded`, `failed`, `cancelled` or `timed_out`. If your client times out, read the status; never resubmit the request. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.detach_vpu_vm_volume(
+    vm_id="vm_id",
+    workspace_id="710995",
+    volume_id="volume_id",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `VmDetachVolumeRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — Unique key used to safely retry write operations.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_metrics_timeseries</a>(...) -> VmMetricsTimeseries</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns rolled-up metric series for a VPU VM over a supported time range. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_metrics_timeseries(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**range:** `typing.Optional[GetVpuVmMetricsTimeseriesRequestRange]` 
+
+Time window to return, ending now.
+- `30m`
+- `1h`
+- `6h`
+- `24h`
+- `7d`
+
+Default `1h`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_bandwidth</a>(...) -> VmBandwidthSummary</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns a VPU VM's received and transmitted byte totals for a calendar month. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_bandwidth(
+    vm_id="vm_id",
+    workspace_id="710995",
+    month="2026-08",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**month:** `str` — Calendar month to report, as `YYYY-MM` (for example `2026-08`).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">list_vpu_vm_snapshots</a>(...) -> SnapshotSetList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists recovery snapshots for one VPU VM. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.list_vpu_vm_snapshots(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — Maximum number of records to return.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**offset:** `typing.Optional[int]` — Number of items to skip before the first returned item. Default 0.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**search:** `typing.Optional[str]` — Return only snapshot sets whose name contains this text.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">create_vpu_vm_snapshot</a>(...) -> SnapshotSet</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a recovery snapshot of a VPU VM's root disk, all attached disks, or selected data disks. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee, BillingCatalogSelection
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.create_vpu_vm_snapshot(
+    vm_id="vm_id",
+    workspace_id="710995",
+    name="name",
+    billing_catalog=BillingCatalogSelection(
+        sku_id="sku_id",
+        sku_code="sku_code",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `SnapshotCreateRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">restore_vpu_vm_snapshot</a>(...) -> RecoveryRestore</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Restores a VPU VM snapshot by replacing the VM, creating a new VPU VM, or restoring a single volume. A new VPU VM must run Linux on an hourly VPU plan of the same `vpu_model`, with `target_cpu`, `target_ram_mb` and `target_disk_gb` equal to that plan (otherwise 422); it gets a free card of that model, and 409 means none is free at the site. Asynchronous: the response carries `restore_id`; poll the restore status read until `status` is `succeeded`, `failed` or `cancelled`. If your client times out, read the status; never resubmit. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.restore_vpu_vm_snapshot(
+    snapshot_set_id="snapshot_set_id",
+    workspace_id="710995",
+    vm_id="vm_id",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**snapshot_set_id:** `str` — VM snapshot-set ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Source VPU VM ID for the snapshot.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `SnapshotRestoreRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">list_all_vpu_vm_snapshots</a>(...) -> SnapshotSetList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists snapshot sets of every VPU VM in the workspace, as the portal's Snapshots page does. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.list_all_vpu_vm_snapshots(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — Maximum number of snapshot sets to return (1-500). Default 100.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**offset:** `typing.Optional[int]` — Number of items to skip before the first returned item. Default 0.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**search:** `typing.Optional[str]` — Return only snapshot sets whose fields contain this text.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_snapshot</a>(...) -> SnapshotSet</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one workspace-owned VPU VM snapshot set. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_snapshot(
+    snapshot_set_id="snapshot_set_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**snapshot_set_id:** `str` — VM snapshot-set ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">delete_vpu_vm_snapshot</a>(...) -> DeleteVpuVmSnapshotResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes a VPU VM snapshot set when no restore is running. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.delete_vpu_vm_snapshot(
+    snapshot_set_id="snapshot_set_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**snapshot_set_id:** `str` — VM snapshot-set ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_snapshot_restore</a>(...) -> RecoveryRestore</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the current status of a VPU VM snapshot restore. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_snapshot_restore(
+    restore_id="restore_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**restore_id:** `str` — Snapshot or backup restore operation ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_backup_policy</a>(...) -> BackupPolicy</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns a VPU VM's effective automated backup policy, including whether backups are disabled. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_backup_policy(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">update_vpu_vm_backup_policy</a>(...) -> BackupPolicy</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Updates a VPU VM's automated backup schedule and retention settings. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.update_vpu_vm_backup_policy(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `BackupPolicyUpdateRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">enable_vpu_vm_backups</a>(...) -> BackupPolicy</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Turns on automated backups for a VPU VM and creates its backup policy. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee, BillingCatalogSelection
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.enable_vpu_vm_backups(
+    vm_id="vm_id",
+    workspace_id="710995",
+    billing_catalog=BillingCatalogSelection(
+        sku_id="sku_id",
+        sku_code="sku_code",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `BackupPolicyEnableRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">disable_vpu_vm_backups</a>(...) -> BackupPolicy</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Stops future automated backups for a VPU VM without deleting existing recovery points. Send an empty JSON object body (`{}`); the virtualization engine rejects a request with no body. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.disable_vpu_vm_backups(
+    vm_id="vpu-5b8e1a3c",
+    workspace_id="710995",
+    request={},
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `typing.Dict[str, typing.Any]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">list_vpu_vm_backup_runs</a>(...) -> BackupRunList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the finished, successful backup runs (usable recovery points) of one VPU VM, newest first. A run being deleted shows `status: deleting`. Queued, running, failed and cancelled runs are not listed: read a run by ID with `GET /compute/vpu-vm-backups/runs/{run_id}` to see those states. The backup policy's `last_status` shows how the latest finished run ended. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.list_vpu_vm_backup_runs(
+    vm_id="vm_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — Maximum number of records to return.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**offset:** `typing.Optional[int]` — Number of items to skip before the first returned item. Default 0.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**search:** `typing.Optional[str]` — Return only backup runs whose fields contain this text.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">create_vpu_vm_backup_run</a>(...) -> BackupRun</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Queues a manual backup using the VM's enabled backup policy. When billing_catalog is omitted, the policy's stored catalog is used. Poll the returned run_id until the backup succeeds or fails. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.create_vpu_vm_backup_run(
+    vm_id="vm_id",
+    workspace_id="710995",
+    requested_by="api",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `ManualBackupRunRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">restore_vpu_vm_backup</a>(...) -> RecoveryRestore</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Restores a VPU VM backup recovery point by replacing the VM, creating a new VPU VM, or restoring a single volume. A new VPU VM must run Linux on an hourly VPU plan of the same `vpu_model`, with `target_cpu`, `target_ram_mb` and `target_disk_gb` equal to that plan (otherwise 422); it gets a free card of that model, and 409 means none is free at the site. Asynchronous: the response carries `restore_id`; poll the restore status read until `status` is `succeeded`, `failed` or `cancelled`. If your client times out, read the status; never resubmit. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.restore_vpu_vm_backup(
+    vm_id="vm_id",
+    workspace_id="710995",
+    recovery_point_id="recovery_point_id",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**vm_id:** `str` — Virtual machine ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `BackupRestoreRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">list_all_vpu_vm_backup_runs</a>(...) -> BackupRunList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the finished, successful backup runs (usable recovery points) of every VPU VM in the workspace, newest first, as the portal's Backups page does. A run being deleted shows `status: deleting`. Queued, running, failed and cancelled runs are not listed: read a run by ID with `GET /compute/vpu-vm-backups/runs/{run_id}` to see those states. Filter by `vm_id` or `status`. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.list_all_vpu_vm_backup_runs(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**vm_id:** `typing.Optional[str]` — Return only runs of this VM.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[typing.Union[BackupStatus, typing.Sequence[BackupStatus]]]` — Return only runs in these states. Repeat the parameter for several states. Only `succeeded` and `deleting` can match; any other state returns an empty list.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — Maximum number of records to return.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**offset:** `typing.Optional[int]` — Number of items to skip before the first returned item. Default 0.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**search:** `typing.Optional[str]` — Return only backup runs whose fields contain this text.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_backup_run</a>(...) -> BackupRun</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one workspace-owned VPU VM backup run or recovery point. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_backup_run(
+    run_id="run_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**run_id:** `str` — Backup run or recovery-point ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">delete_vpu_vm_backup_run</a>(...) -> DeleteVpuVmBackupRunResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes one backup run and its recovery point, as the portal's Backups page does. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.delete_vpu_vm_backup_run(
+    run_id="run_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**run_id:** `str` — Backup run or recovery-point ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">get_vpu_vm_backup_restore</a>(...) -> RecoveryRestore</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the current status of a VPU VM backup restore. Requires scope: vm.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.get_vpu_vm_backup_restore(
+    restore_id="restore_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**restore_id:** `str` — Snapshot or backup restore operation ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.vpu_vms.<a href="src/ibee/vpu_vms/client.py">cancel_vpu_vm_backup_restore</a>(...) -> RecoveryRestore</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Cancels a restore only while it is queued and has not started. A running restore is refused with 409. Repeating a successful cancellation returns the cancelled restore. Requires scope: vm.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.vpu_vms.cancel_vpu_vm_backup_restore(
+    restore_id="restore_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**restore_id:** `str` — Snapshot or backup restore operation ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Kubernetes
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">list_kubernetes_plans</a>(...) -> KubernetesPlans</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Where Managed Kubernetes is sold and each availability tier's price per cluster-hour, from the billing catalog. Workers are billed separately as cloud VMs at their plan's price (see listComputePlans). An empty `siteCodes` means Kubernetes is not sold anywhere yet. A tier is null when Billing has no hourly price for it in this currency. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.list_kubernetes_plans(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**currency:** `typing.Optional[str]` — ISO 4217 code of the currency to quote prices in. Default `INR`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">list_kubernetes_clusters</a>(...) -> KubernetesClusterList</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists the workspace's Kubernetes clusters with their node pools and latest operation. Deleted clusters are listed with `state` `deleted`. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.list_kubernetes_clusters(
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">create_kubernetes_cluster</a>(...) -> KubernetesOperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a managed Kubernetes cluster with one or more worker node pools. Answers 202 with the cluster and the operation that builds it; follow it with getKubernetesOperation. New clusters use NAT connectivity: the workers reach the internet through a NAT gateway and have no public IPs. `network.mode` `create` makes a new NAT VPC (and its NAT gateway) for the cluster; `existing` uses a NAT VPC and subnet you already have. Before anything is created, Billing is asked about the tier's cluster SKU, every pool's worker SKU and the plan's VM limit (counting each pool's `replicas`, or its `autoscaling.max_replicas`), and the NAT gateway when a VPC is created; a refusal is 402 `billing_denied` with `billing_reason`. Other refusals: 409 `cluster_name_taken` or `idempotency_key_reused`; 422 `unsupported_site`, `unsupported_kubernetes_version`, `unknown_sku`, `unsupported_sku`, `sku_not_offered_here`, `node_pool_limit`, `replica_limit` or `duplicate_node_pool_name`. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee, KubernetesNodePoolCreate
+from ibee.environment import IbeeEnvironment
+from ibee.kubernetes import KubernetesClusterCreateNetwork_Create
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.create_kubernetes_cluster(
+    workspace_id="710995",
+    name="web",
+    kubernetes_version="v1.37.1",
+    network=KubernetesClusterCreateNetwork_Create(),
+    connectivity="nat",
+    node_pools=[
+        KubernetesNodePoolCreate(
+            name="workers",
+            sku_code="PERFORMA-2-4-80",
+        )
+    ],
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**name:** `str` — Lowercase letters, digits and hyphens, starting with a letter; unique in the workspace.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**kubernetes_version:** `str` — An exact Kubernetes release, `vMAJOR.MINOR.PATCH`. Offered now - `v1.37.1`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**network:** `KubernetesClusterCreateNetwork` — `create` makes a new NAT VPC, its default subnet and a NAT gateway (billed hourly) for the cluster. `existing` uses a NAT VPC and subnet from the workspace (listVpcs).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**connectivity:** `KubernetesClusterCreateConnectivity` — Workers reach the internet through the VPC's NAT gateway. The only value new clusters accept.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**node_pools:** `typing.List[KubernetesNodePoolCreate]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**site_id:** `typing.Optional[str]` — The `site_id` from listComputeSites of a site whose `site_code` is in listKubernetesPlans `siteCodes`. Left out, the cluster is created at the site the Kubernetes service runs in.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**tier:** `typing.Optional[KubernetesClusterCreateTier]` — `standard` runs one control-plane replica; `ha` runs three and spreads every pool's workers across hosts.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_cluster</a>(...) -> KubernetesCluster</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfig can be downloaded. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_cluster(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">delete_kubernetes_cluster</a>(...) -> DeleteKubernetesClusterResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. The VPC and NAT gateway the cluster created stay unless the body chooses them; a chosen one is still kept while anything besides the cluster's own workers uses it (see getKubernetesClusterDeletePreview). Deleting the VPC without its NAT gateway is refused with 422 `vpc_needs_nat_gateway`. Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+from ibee.kubernetes import KubernetesClusterDeleteDelete
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.delete_kubernetes_cluster(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+    delete=KubernetesClusterDeleteDelete(
+        vpc=True,
+        nat_gateway=True,
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**delete:** `typing.Optional[KubernetesClusterDeleteDelete]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_cluster_delete_preview</a>(...) -> KubernetesClusterDeletePreview</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Lists what a cluster delete may also remove: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_cluster_delete_preview(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_cluster_resources</a>(...) -> KubernetesClusterResources</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+What the cluster's workers use, as the portal's Resources tab shows it: the VPC, subnet, NAT gateway and firewall group (`created_for_cluster` tells which a cluster delete may remove), and the block storage volumes created for the cluster's PersistentVolumeClaims. Each part is read on its own, so one service being down hides only its part: `network_details` is false when the network rows carry IDs only, and `volumes` is null when the volumes couldn't be read. Load balancers the cluster's Services create carry `kubernetes_uid` as their owner. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_cluster_resources(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_kubeconfig</a>(...) -> KubernetesKubeconfig</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the cluster's kubeconfig, for `kubectl` and other Kubernetes tools. It carries a client certificate with administrator access to the cluster: store it like a password. Every call returns the same credential, and the API has no call to rotate or revoke it yet; deleting the cluster ends it. It needs write access because it administers workloads, and the answer is never cached. A cluster that is not `running` answers 409 `cluster_not_running`; one whose credential is still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_kubeconfig(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">create_kubernetes_node_pool</a>(...) -> KubernetesOperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Adds a node pool to a running cluster. Answers 202 with the operation. Billing is asked about the pool's worker SKU and the plan's VM limit for its `replicas` (or `autoscaling.max_replicas`) first; a refusal is 402 `billing_denied`. Other refusals: 409 `node_pool_name_taken`, `cluster_not_running` or `operation_in_progress`; 422 `node_pool_limit`, `replica_limit` or a SKU error. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.create_kubernetes_node_pool(
+    cluster_id="cluster_id",
+    workspace_id="710995",
+    name="workers",
+    sku_code="PERFORMA-2-4-80",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request:** `KubernetesNodePoolCreate` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">delete_kubernetes_node_pool</a>(...) -> DeleteKubernetesNodePoolResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes the pool and its worker nodes. Answers 202 with the operation and a `deletion` object; the pool disappears from the cluster when the operation succeeds. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.delete_kubernetes_node_pool(
+    cluster_id="cluster_id",
+    node_pool_id="node_pool_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**node_pool_id:** `str` — The node pool's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">update_kubernetes_node_pool</a>(...) -> KubernetesOperationAccepted</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Sets a pool's size: a fixed `replicas` count (which also turns autoscaling off) or new `autoscaling` bounds. Answers 202 with the operation. Only the nodes a larger size adds are put to Billing; a refusal is 402 `billing_denied`. The same size answers 409 `replicas_unchanged` or `autoscaling_unchanged`; a pool that is not ready answers 409 `node_pool_not_ready`. Requires scope: kubernetes.write.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.update_kubernetes_node_pool(
+    cluster_id="cluster_id",
+    node_pool_id="node_pool_id",
+    workspace_id="710995",
+    replicas=3,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**cluster_id:** `str` — The cluster's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**node_pool_id:** `str` — The node pool's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**replicas:** `typing.Optional[int]` — A fixed worker count.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**autoscaling:** `typing.Optional[KubernetesAutoscaling]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.kubernetes.<a href="src/ibee/kubernetes/client.py">get_kubernetes_operation</a>(...) -> KubernetesOperation</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns one cluster or node pool operation: its `state`, the `phase` it is in, and why it waits or failed. Read it every few seconds until `state` is `succeeded`, `failed` or `cancelled`. Requires scope: kubernetes.read.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from ibee import Ibee
+from ibee.environment import IbeeEnvironment
+
+client = Ibee(
+    token="<token>",
+    environment=IbeeEnvironment.PRODUCTION,
+)
+
+client.kubernetes.get_kubernetes_operation(
+    operation_id="operation_id",
+    workspace_id="710995",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**operation_id:** `str` — The operation's ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**workspace_id:** `typing.Optional[str]` — The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
     
 </dd>
 </dl>

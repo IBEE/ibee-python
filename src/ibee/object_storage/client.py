@@ -123,7 +123,7 @@ class ObjectStorageClient:
         Parameters
         ----------
         name : str
-            Unique bucket name within the workspace.
+            Unique bucket name within the workspace. The longest name allowed is 63 characters minus the workspace ID's length minus 2 (55 for a 6-digit workspace ID); a longer name answers 400 with the limit.
 
         region : str
             Required Object Storage region identifier. This must match a region configured for the target environment; it is not a compute `site_id` or display name.
@@ -646,7 +646,7 @@ class ObjectStorageClient:
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
 
         rule : typing.Optional[DefaultRetention]
-            New default retention, or null to remove it.
+            New default retention, or null to remove it. Object Lock itself stays enabled on the bucket (it can't be turned off), and objects already stored keep their own retention.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1328,7 +1328,7 @@ class ObjectStorageClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DeleteS3CredentialResponse:
         """
-        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke; the portal deletes revoked credentials only. Requires scope: object-storage.write.
+        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke: an active key answers 409 ("revoke it first") and keeps working. Requires scope: object-storage.write.
 
         Parameters
         ----------
@@ -1497,7 +1497,7 @@ class AsyncObjectStorageClient:
         Parameters
         ----------
         name : str
-            Unique bucket name within the workspace.
+            Unique bucket name within the workspace. The longest name allowed is 63 characters minus the workspace ID's length minus 2 (55 for a 6-digit workspace ID); a longer name answers 400 with the limit.
 
         region : str
             Required Object Storage region identifier. This must match a region configured for the target environment; it is not a compute `site_id` or display name.
@@ -2110,7 +2110,7 @@ class AsyncObjectStorageClient:
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
 
         rule : typing.Optional[DefaultRetention]
-            New default retention, or null to remove it.
+            New default retention, or null to remove it. Object Lock itself stays enabled on the bucket (it can't be turned off), and objects already stored keep their own retention.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2906,7 +2906,7 @@ class AsyncObjectStorageClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DeleteS3CredentialResponse:
         """
-        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke; the portal deletes revoked credentials only. Requires scope: object-storage.write.
+        Deletes a credential record permanently. Revoke it first with POST /object-storage/credentials/{access_key_id}/revoke: an active key answers 409 ("revoke it first") and keeps working. Requires scope: object-storage.write.
 
         Parameters
         ----------

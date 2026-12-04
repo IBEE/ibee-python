@@ -26,7 +26,7 @@ class BucketNotificationConfig(UniversalBaseModel):
     filter: typing.Optional[BucketNotificationFilter] = None
     webhook_url: typing.Optional[str] = pydantic.Field(default=None)
     """
-    HTTPS endpoint that receives the events.
+    HTTPS endpoint for the events (`https://` only; anything else answers 422). Delivery is not live yet: IBEE stores the rule but does not call the URL.
     """
 
     if IS_PYDANTIC_V2:

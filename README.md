@@ -1,8 +1,8 @@
 # IBEE Solutions Python SDK
 
-Official Python SDK for the IBEE Solutions API: cloud and GPU VMs, VPC networking,
-Reserved IPs, firewalls, regional load balancers, Object Storage, Block Storage, CDN,
-Secret Manager, Container Registry and the organization wallet.
+Official Python SDK for the IBEE Solutions API: cloud and GPU VMs, Managed Kubernetes,
+VPC networking, Reserved IPs, firewalls, regional load balancers, Object Storage, Block
+Storage, CDN, Secret Manager, Container Registry and the organization wallet.
 
 The API manages resources. Data stays on each product's own endpoint, with the
 clients that already exist for it: files over the S3 API
@@ -196,8 +196,9 @@ before anything is sent; requests themselves are never validated by the SDK.
 ## Retries and idempotency
 
 - Where the contract has the `X-Idempotency-Key` header (or `Idempotency-Key`, on
-  Container Registry plan upgrade) and you pass no `idempotency_key`, the SDK sends a
-  random one and reuses it on every retry.
+  Container Registry plan upgrade, Secret Manager enable and app-credential create, and
+  load balancer and Kubernetes changes) and you pass no `idempotency_key`, the SDK
+  sends a random one and reuses it on every retry.
 - Reads (GET, HEAD, OPTIONS) are retried on 429, 502, 503 and 504.
 - Writes are retried only when they carry an idempotency key, and only on 429 and
   503. VM creates (cloud and GPU) are never retried.
