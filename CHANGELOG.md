@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.14.0 (unreleased)
+
+- Kubernetes access, kubeconfigs, registries, HA upgrade and Optimize (contract 0.20.0,
+  283 operations). New calls on `client.kubernetes` (sync and async):
+  - `get_kubernetes_cluster_access(cluster_id)` and
+    `update_kubernetes_cluster_access(cluster_id, mode=..., members=..., owner_user_id=...)`:
+    who may get a kubeconfig (`owner`, `members` or `workspace`). The answer's `revoked`
+    counts the kubeconfigs the change revoked.
+  - `list_kubernetes_kubeconfigs(cluster_id)` and
+    `revoke_kubernetes_kubeconfig(cluster_id, kubeconfig_id)` (returns the kubeconfig and
+    a `deletion`).
+  - `list_kubernetes_cluster_registries(cluster_id)`,
+    `attach_kubernetes_cluster_registries(cluster_id, registry_ids=[...])` and
+    `detach_kubernetes_cluster_registry(cluster_id, registry_id)` (Container Registry
+    pull access for the cluster).
+  - `upgrade_kubernetes_cluster_tier(cluster_id, tier="ha")`: Standard to HA.
+  - `enable_kubernetes_optimize(cluster_id)`, `disable_kubernetes_optimize(cluster_id)`,
+    `get_kubernetes_optimization(cluster_id)` and
+    `get_kubernetes_workload_usage(cluster_id, namespace, kind, name, days=...)`.
+  Attach, detach, tier and Optimize changes return the operation to follow with
+  `get_kubernetes_operation`, and send a random `Idempotency-Key` when you pass no
+  `idempotency_key`.
+- `delete_kubernetes_cluster(cluster_id, delete={...})` takes `load_balancers` and
+  `volumes` (IDs from the delete preview) and `all` (everything the cluster created;
+  send it alone). `vpc` now also needs every load balancer in `load_balancers`.
+- `get_kubernetes_kubeconfig(cluster_id, name=..., role="admin"|"read",
+  expires_in_days=...)` issues a kubeconfig of your own. The answer adds `id`, `name`,
+  `user_id`, `role`, `created_at`, `expires_at`, `status` and the revoke fields
+  (contract 0.18.1).
+- Cluster answers add `upgraded_from_standard` and `optimize`; delete preview resources
+  add `size_gib` and `claim`; the preview lists real load balancers and volumes.
+- Breaking: the delete preview no longer has `retained_volumes` (contract 0.19.0); the
+  volumes are in `volumes`. `KubernetesKubeconfig` now requires `id`, `name`, `role`,
+  `created_at`, `expires_at` and `status`.
+- Generate the SDK User-Agent with release version 0.14.0.
+
 ## 0.13.0 (4 December 2026)
 
 - API tokens (contract 0.18.0, 271 operations): `client.api_tokens.list/create/get/delete/list_scopes`

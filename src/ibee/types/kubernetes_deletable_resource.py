@@ -15,6 +15,16 @@ class KubernetesDeletableResource(UniversalBaseModel):
     Resources other than this cluster's workers that use it. One in use is kept even when chosen.
     """
 
+    size_gib: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    A volume's size. Left out for other resources.
+    """
+
+    claim: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The PersistentVolumeClaim a volume was made for, as `namespace/name`. Left out for other resources.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

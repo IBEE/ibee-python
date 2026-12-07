@@ -8,6 +8,8 @@ from importlib import import_module
 if typing.TYPE_CHECKING:
     from .delete_kubernetes_cluster_response import DeleteKubernetesClusterResponse
     from .delete_kubernetes_node_pool_response import DeleteKubernetesNodePoolResponse
+    from .detach_kubernetes_cluster_registry_response import DetachKubernetesClusterRegistryResponse
+    from .kubernetes_cluster_access_update_mode import KubernetesClusterAccessUpdateMode
     from .kubernetes_cluster_create_connectivity import KubernetesClusterCreateConnectivity
     from .kubernetes_cluster_create_network import (
         KubernetesClusterCreateNetwork,
@@ -18,9 +20,14 @@ if typing.TYPE_CHECKING:
     from .kubernetes_cluster_create_network_existing import KubernetesClusterCreateNetworkExisting
     from .kubernetes_cluster_create_tier import KubernetesClusterCreateTier
     from .kubernetes_cluster_delete_delete import KubernetesClusterDeleteDelete
+    from .kubernetes_kubeconfig_create_role import KubernetesKubeconfigCreateRole
+    from .kubernetes_tier_change_tier import KubernetesTierChangeTier
+    from .revoke_kubernetes_kubeconfig_response import RevokeKubernetesKubeconfigResponse
 _dynamic_imports: typing.Dict[str, str] = {
     "DeleteKubernetesClusterResponse": ".delete_kubernetes_cluster_response",
     "DeleteKubernetesNodePoolResponse": ".delete_kubernetes_node_pool_response",
+    "DetachKubernetesClusterRegistryResponse": ".detach_kubernetes_cluster_registry_response",
+    "KubernetesClusterAccessUpdateMode": ".kubernetes_cluster_access_update_mode",
     "KubernetesClusterCreateConnectivity": ".kubernetes_cluster_create_connectivity",
     "KubernetesClusterCreateNetwork": ".kubernetes_cluster_create_network",
     "KubernetesClusterCreateNetworkCreate": ".kubernetes_cluster_create_network_create",
@@ -29,6 +36,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "KubernetesClusterCreateNetwork_Existing": ".kubernetes_cluster_create_network",
     "KubernetesClusterCreateTier": ".kubernetes_cluster_create_tier",
     "KubernetesClusterDeleteDelete": ".kubernetes_cluster_delete_delete",
+    "KubernetesKubeconfigCreateRole": ".kubernetes_kubeconfig_create_role",
+    "KubernetesTierChangeTier": ".kubernetes_tier_change_tier",
+    "RevokeKubernetesKubeconfigResponse": ".revoke_kubernetes_kubeconfig_response",
 }
 
 
@@ -56,6 +66,8 @@ def __dir__():
 __all__ = [
     "DeleteKubernetesClusterResponse",
     "DeleteKubernetesNodePoolResponse",
+    "DetachKubernetesClusterRegistryResponse",
+    "KubernetesClusterAccessUpdateMode",
     "KubernetesClusterCreateConnectivity",
     "KubernetesClusterCreateNetwork",
     "KubernetesClusterCreateNetworkCreate",
@@ -64,4 +76,7 @@ __all__ = [
     "KubernetesClusterCreateNetwork_Existing",
     "KubernetesClusterCreateTier",
     "KubernetesClusterDeleteDelete",
+    "KubernetesKubeconfigCreateRole",
+    "KubernetesTierChangeTier",
+    "RevokeKubernetesKubeconfigResponse",
 ]

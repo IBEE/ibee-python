@@ -182,8 +182,14 @@ if typing.TYPE_CHECKING:
     from .firewall_rule_fields_protocol import FirewallRuleFieldsProtocol
     from .gpu_vm import GpuVm
     from .gpu_vm_status import GpuVmStatus
+    from .kubernetes_access_member import KubernetesAccessMember
+    from .kubernetes_access_member_role import KubernetesAccessMemberRole
     from .kubernetes_autoscaling import KubernetesAutoscaling
     from .kubernetes_cluster import KubernetesCluster
+    from .kubernetes_cluster_access import KubernetesClusterAccess
+    from .kubernetes_cluster_access_caller import KubernetesClusterAccessCaller
+    from .kubernetes_cluster_access_caller_max_role import KubernetesClusterAccessCallerMaxRole
+    from .kubernetes_cluster_access_mode import KubernetesClusterAccessMode
     from .kubernetes_cluster_connectivity import KubernetesClusterConnectivity
     from .kubernetes_cluster_delete_preview import KubernetesClusterDeletePreview
     from .kubernetes_cluster_endpoint import KubernetesClusterEndpoint
@@ -195,6 +201,12 @@ if typing.TYPE_CHECKING:
     from .kubernetes_cluster_volume_state import KubernetesClusterVolumeState
     from .kubernetes_deletable_resource import KubernetesDeletableResource
     from .kubernetes_kubeconfig import KubernetesKubeconfig
+    from .kubernetes_kubeconfig_list import KubernetesKubeconfigList
+    from .kubernetes_kubeconfig_role import KubernetesKubeconfigRole
+    from .kubernetes_kubeconfig_status import KubernetesKubeconfigStatus
+    from .kubernetes_kubeconfig_summary import KubernetesKubeconfigSummary
+    from .kubernetes_kubeconfig_summary_role import KubernetesKubeconfigSummaryRole
+    from .kubernetes_kubeconfig_summary_status import KubernetesKubeconfigSummaryStatus
     from .kubernetes_network_resource import KubernetesNetworkResource
     from .kubernetes_network_resource_kind import KubernetesNetworkResourceKind
     from .kubernetes_node_pool import KubernetesNodePool
@@ -204,9 +216,22 @@ if typing.TYPE_CHECKING:
     from .kubernetes_operation_accepted import KubernetesOperationAccepted
     from .kubernetes_operation_phase import KubernetesOperationPhase
     from .kubernetes_operation_state import KubernetesOperationState
+    from .kubernetes_optimization import KubernetesOptimization
+    from .kubernetes_optimization_collection import KubernetesOptimizationCollection
+    from .kubernetes_optimization_collection_state import KubernetesOptimizationCollectionState
+    from .kubernetes_optimization_node_fit import KubernetesOptimizationNodeFit
+    from .kubernetes_optimization_workloads_item import KubernetesOptimizationWorkloadsItem
+    from .kubernetes_optimize_setting import KubernetesOptimizeSetting
     from .kubernetes_plans import KubernetesPlans
     from .kubernetes_plans_tiers import KubernetesPlansTiers
+    from .kubernetes_registry_attachment import KubernetesRegistryAttachment
+    from .kubernetes_registry_attachment_list import KubernetesRegistryAttachmentList
+    from .kubernetes_registry_attachment_state import KubernetesRegistryAttachmentState
     from .kubernetes_tier_price import KubernetesTierPrice
+    from .kubernetes_workload_usage import KubernetesWorkloadUsage
+    from .kubernetes_workload_usage_containers_item import KubernetesWorkloadUsageContainersItem
+    from .kubernetes_workload_usage_containers_item_points_item import KubernetesWorkloadUsageContainersItemPointsItem
+    from .kubernetes_workload_usage_window import KubernetesWorkloadUsageWindow
     from .live_drift_summary import LiveDriftSummary
     from .load_balancer import LoadBalancer
     from .load_balancer_ccm_owner import LoadBalancerCcmOwner
@@ -505,8 +530,14 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FirewallRuleFieldsProtocol": ".firewall_rule_fields_protocol",
     "GpuVm": ".gpu_vm",
     "GpuVmStatus": ".gpu_vm_status",
+    "KubernetesAccessMember": ".kubernetes_access_member",
+    "KubernetesAccessMemberRole": ".kubernetes_access_member_role",
     "KubernetesAutoscaling": ".kubernetes_autoscaling",
     "KubernetesCluster": ".kubernetes_cluster",
+    "KubernetesClusterAccess": ".kubernetes_cluster_access",
+    "KubernetesClusterAccessCaller": ".kubernetes_cluster_access_caller",
+    "KubernetesClusterAccessCallerMaxRole": ".kubernetes_cluster_access_caller_max_role",
+    "KubernetesClusterAccessMode": ".kubernetes_cluster_access_mode",
     "KubernetesClusterConnectivity": ".kubernetes_cluster_connectivity",
     "KubernetesClusterDeletePreview": ".kubernetes_cluster_delete_preview",
     "KubernetesClusterEndpoint": ".kubernetes_cluster_endpoint",
@@ -518,6 +549,12 @@ _dynamic_imports: typing.Dict[str, str] = {
     "KubernetesClusterVolumeState": ".kubernetes_cluster_volume_state",
     "KubernetesDeletableResource": ".kubernetes_deletable_resource",
     "KubernetesKubeconfig": ".kubernetes_kubeconfig",
+    "KubernetesKubeconfigList": ".kubernetes_kubeconfig_list",
+    "KubernetesKubeconfigRole": ".kubernetes_kubeconfig_role",
+    "KubernetesKubeconfigStatus": ".kubernetes_kubeconfig_status",
+    "KubernetesKubeconfigSummary": ".kubernetes_kubeconfig_summary",
+    "KubernetesKubeconfigSummaryRole": ".kubernetes_kubeconfig_summary_role",
+    "KubernetesKubeconfigSummaryStatus": ".kubernetes_kubeconfig_summary_status",
     "KubernetesNetworkResource": ".kubernetes_network_resource",
     "KubernetesNetworkResourceKind": ".kubernetes_network_resource_kind",
     "KubernetesNodePool": ".kubernetes_node_pool",
@@ -527,9 +564,22 @@ _dynamic_imports: typing.Dict[str, str] = {
     "KubernetesOperationAccepted": ".kubernetes_operation_accepted",
     "KubernetesOperationPhase": ".kubernetes_operation_phase",
     "KubernetesOperationState": ".kubernetes_operation_state",
+    "KubernetesOptimization": ".kubernetes_optimization",
+    "KubernetesOptimizationCollection": ".kubernetes_optimization_collection",
+    "KubernetesOptimizationCollectionState": ".kubernetes_optimization_collection_state",
+    "KubernetesOptimizationNodeFit": ".kubernetes_optimization_node_fit",
+    "KubernetesOptimizationWorkloadsItem": ".kubernetes_optimization_workloads_item",
+    "KubernetesOptimizeSetting": ".kubernetes_optimize_setting",
     "KubernetesPlans": ".kubernetes_plans",
     "KubernetesPlansTiers": ".kubernetes_plans_tiers",
+    "KubernetesRegistryAttachment": ".kubernetes_registry_attachment",
+    "KubernetesRegistryAttachmentList": ".kubernetes_registry_attachment_list",
+    "KubernetesRegistryAttachmentState": ".kubernetes_registry_attachment_state",
     "KubernetesTierPrice": ".kubernetes_tier_price",
+    "KubernetesWorkloadUsage": ".kubernetes_workload_usage",
+    "KubernetesWorkloadUsageContainersItem": ".kubernetes_workload_usage_containers_item",
+    "KubernetesWorkloadUsageContainersItemPointsItem": ".kubernetes_workload_usage_containers_item_points_item",
+    "KubernetesWorkloadUsageWindow": ".kubernetes_workload_usage_window",
     "LiveDriftSummary": ".live_drift_summary",
     "LoadBalancer": ".load_balancer",
     "LoadBalancerCcmOwner": ".load_balancer_ccm_owner",
@@ -852,8 +902,14 @@ __all__ = [
     "FirewallRuleFieldsProtocol",
     "GpuVm",
     "GpuVmStatus",
+    "KubernetesAccessMember",
+    "KubernetesAccessMemberRole",
     "KubernetesAutoscaling",
     "KubernetesCluster",
+    "KubernetesClusterAccess",
+    "KubernetesClusterAccessCaller",
+    "KubernetesClusterAccessCallerMaxRole",
+    "KubernetesClusterAccessMode",
     "KubernetesClusterConnectivity",
     "KubernetesClusterDeletePreview",
     "KubernetesClusterEndpoint",
@@ -865,6 +921,12 @@ __all__ = [
     "KubernetesClusterVolumeState",
     "KubernetesDeletableResource",
     "KubernetesKubeconfig",
+    "KubernetesKubeconfigList",
+    "KubernetesKubeconfigRole",
+    "KubernetesKubeconfigStatus",
+    "KubernetesKubeconfigSummary",
+    "KubernetesKubeconfigSummaryRole",
+    "KubernetesKubeconfigSummaryStatus",
     "KubernetesNetworkResource",
     "KubernetesNetworkResourceKind",
     "KubernetesNodePool",
@@ -874,9 +936,22 @@ __all__ = [
     "KubernetesOperationAccepted",
     "KubernetesOperationPhase",
     "KubernetesOperationState",
+    "KubernetesOptimization",
+    "KubernetesOptimizationCollection",
+    "KubernetesOptimizationCollectionState",
+    "KubernetesOptimizationNodeFit",
+    "KubernetesOptimizationWorkloadsItem",
+    "KubernetesOptimizeSetting",
     "KubernetesPlans",
     "KubernetesPlansTiers",
+    "KubernetesRegistryAttachment",
+    "KubernetesRegistryAttachmentList",
+    "KubernetesRegistryAttachmentState",
     "KubernetesTierPrice",
+    "KubernetesWorkloadUsage",
+    "KubernetesWorkloadUsageContainersItem",
+    "KubernetesWorkloadUsageContainersItemPointsItem",
+    "KubernetesWorkloadUsageWindow",
     "LiveDriftSummary",
     "LoadBalancer",
     "LoadBalancerCcmOwner",

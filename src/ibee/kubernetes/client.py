@@ -4,23 +4,34 @@ import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
+from ..types.kubernetes_access_member import KubernetesAccessMember
 from ..types.kubernetes_autoscaling import KubernetesAutoscaling
 from ..types.kubernetes_cluster import KubernetesCluster
+from ..types.kubernetes_cluster_access import KubernetesClusterAccess
 from ..types.kubernetes_cluster_delete_preview import KubernetesClusterDeletePreview
 from ..types.kubernetes_cluster_list import KubernetesClusterList
 from ..types.kubernetes_cluster_resources import KubernetesClusterResources
 from ..types.kubernetes_kubeconfig import KubernetesKubeconfig
+from ..types.kubernetes_kubeconfig_list import KubernetesKubeconfigList
 from ..types.kubernetes_node_pool_create import KubernetesNodePoolCreate
 from ..types.kubernetes_operation import KubernetesOperation
 from ..types.kubernetes_operation_accepted import KubernetesOperationAccepted
+from ..types.kubernetes_optimization import KubernetesOptimization
 from ..types.kubernetes_plans import KubernetesPlans
+from ..types.kubernetes_registry_attachment_list import KubernetesRegistryAttachmentList
+from ..types.kubernetes_workload_usage import KubernetesWorkloadUsage
 from .raw_client import AsyncRawKubernetesClient, RawKubernetesClient
 from .types.delete_kubernetes_cluster_response import DeleteKubernetesClusterResponse
 from .types.delete_kubernetes_node_pool_response import DeleteKubernetesNodePoolResponse
+from .types.detach_kubernetes_cluster_registry_response import DetachKubernetesClusterRegistryResponse
+from .types.kubernetes_cluster_access_update_mode import KubernetesClusterAccessUpdateMode
 from .types.kubernetes_cluster_create_connectivity import KubernetesClusterCreateConnectivity
 from .types.kubernetes_cluster_create_network import KubernetesClusterCreateNetwork
 from .types.kubernetes_cluster_create_tier import KubernetesClusterCreateTier
 from .types.kubernetes_cluster_delete_delete import KubernetesClusterDeleteDelete
+from .types.kubernetes_kubeconfig_create_role import KubernetesKubeconfigCreateRole
+from .types.kubernetes_tier_change_tier import KubernetesTierChangeTier
+from .types.revoke_kubernetes_kubeconfig_response import RevokeKubernetesKubeconfigResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -130,6 +141,8 @@ class KubernetesClient:
         idempotency_key: typing.Optional[str] = None,
         site_id: typing.Optional[str] = OMIT,
         tier: typing.Optional[KubernetesClusterCreateTier] = OMIT,
+        registry_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        optimize: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesOperationAccepted:
         """
@@ -162,6 +175,12 @@ class KubernetesClient:
 
         tier : typing.Optional[KubernetesClusterCreateTier]
             `standard` runs one control-plane replica; `ha` runs three and spreads every pool's workers across hosts.
+
+        registry_ids : typing.Optional[typing.Sequence[str]]
+            Container registries of the workspace to attach once the cluster is running, as attachKubernetesClusterRegistries would. Each is checked when the create is accepted.
+
+        optimize : typing.Optional[bool]
+            Turn Optimize on with the create, as enableKubernetesOptimize would. HA clusters only: `true` with `tier` `standard` answers 422 `optimize_requires_ha`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -203,6 +222,8 @@ class KubernetesClient:
             idempotency_key=idempotency_key,
             site_id=site_id,
             tier=tier,
+            registry_ids=registry_ids,
+            optimize=optimize,
             request_options=request_options,
         )
         return _response.data
@@ -215,7 +236,7 @@ class KubernetesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesCluster:
         """
-        Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfig can be downloaded. Requires scope: kubernetes.read.
+        Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfigs can be generated. Requires scope: kubernetes.read.
 
         Parameters
         ----------
@@ -260,7 +281,7 @@ class KubernetesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DeleteKubernetesClusterResponse:
         """
-        Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. The VPC and NAT gateway the cluster created stay unless the body chooses them; a chosen one is still kept while anything besides the cluster's own workers uses it (see getKubernetesClusterDeletePreview). Deleting the VPC without its NAT gateway is refused with 422 `vpc_needs_nat_gateway`. Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
+        Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. Of what the cluster created, only what the body names is deleted: its VPC and NAT gateway, and the load balancers and Block Storage volumes that getKubernetesClusterDeletePreview lists, by ID, or everything with `all`. Without a body nothing else is deleted. A load balancer not named is detached from the cluster and kept as your own load balancer, with its address and no targets; a volume not named stays in Block Storage with its data. Both keep billing. A chosen VPC or NAT gateway is still kept while anything besides the cluster's own workers uses it. Deleting the VPC needs its NAT gateway (422 `vpc_needs_nat_gateway`) and every load balancer the cluster created (422 `vpc_has_load_balancers`) named too. An ID the preview doesn't list answers 422 `not_cluster_resource`; when the cluster's load balancers or volumes can't be read, a delete that names any of them, or the VPC, answers 503 `resources_unavailable` (retry). Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
 
         Parameters
         ----------
@@ -295,8 +316,8 @@ class KubernetesClient:
             cluster_id="cluster_id",
             workspace_id="710995",
             delete=KubernetesClusterDeleteDelete(
-                vpc=True,
-                nat_gateway=True,
+                load_balancers=["5b0c2a52-3f0e-4d55-9a3c-0d6c1f6f3b11"],
+                volumes=["vol-7f3a9c"],
             ),
         )
         """
@@ -317,7 +338,7 @@ class KubernetesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesClusterDeletePreview:
         """
-        Lists what a cluster delete may also remove: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each. Requires scope: kubernetes.read.
+        Lists what a cluster delete may also remove, each kept unless the delete names it: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each; the load balancers its LoadBalancer Services created; and the Block Storage volumes created for its PersistentVolumeClaims, with their size and claim. `load_balancers` or `volumes` is null when it couldn't be read. Requires scope: kubernetes.read.
 
         Parameters
         ----------
@@ -400,10 +421,13 @@ class KubernetesClient:
         cluster_id: str,
         *,
         workspace_id: typing.Optional[str] = None,
+        name: typing.Optional[str] = OMIT,
+        role: typing.Optional[KubernetesKubeconfigCreateRole] = OMIT,
+        expires_in_days: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesKubeconfig:
         """
-        Returns the cluster's kubeconfig, for `kubectl` and other Kubernetes tools. It carries a client certificate with administrator access to the cluster: store it like a password. Every call returns the same credential, and the API has no call to rotate or revoke it yet; deleting the cluster ends it. It needs write access because it administers workloads, and the answer is never cached. A cluster that is not `running` answers 409 `cluster_not_running`; one whose credential is still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
+        Generates a new kubeconfig for the person who owns the API token, for `kubectl` and other Kubernetes tools. Each call makes a new one with its own client certificate: `role` `admin` binds it to `cluster-admin`, `read` to `view`, and it expires after `expires_in_days`. The body is optional; left out, the kubeconfig is `admin`, named `kubeconfig`, and expires after 30 days. The private key is returned once and never stored, and the answer is never cached: store the file like a password. Revoke it with revokeKubernetesKubeconfig or on the cluster's Access tab in the portal; it stops working within a minute or two. Who may generate kubeconfigs is set by the cluster's owner: someone not allowed answers 403 `kubeconfig_forbidden`, and someone allowed read-only kubeconfigs only answers 403 `kubeconfig_role_forbidden` for `admin`. A cluster that is not `running` answers 409 `cluster_not_running`; a new cluster whose kubeconfigs are still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
 
         Parameters
         ----------
@@ -412,6 +436,15 @@ class KubernetesClient:
 
         workspace_id : typing.Optional[str]
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        name : typing.Optional[str]
+            A label to tell your kubeconfigs apart. Letters, digits, spaces, dots, dashes and underscores, starting with a letter or digit.
+
+        role : typing.Optional[KubernetesKubeconfigCreateRole]
+            `admin` binds the kubeconfig to `cluster-admin`; `read` binds it to `view` (no changes, no Secrets).
+
+        expires_in_days : typing.Optional[int]
+            Days until the kubeconfig expires.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -434,7 +467,12 @@ class KubernetesClient:
         )
         """
         _response = self._raw_client.get_kubernetes_kubeconfig(
-            cluster_id, workspace_id=workspace_id, request_options=request_options
+            cluster_id,
+            workspace_id=workspace_id,
+            name=name,
+            role=role,
+            expires_in_days=expires_in_days,
+            request_options=request_options,
         )
         return _response.data
 
@@ -631,6 +669,619 @@ class KubernetesClient:
         )
         return _response.data
 
+    def get_kubernetes_cluster_access(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesClusterAccess:
+        """
+        Returns the cluster's kubeconfig access setting and what the token's owner may do. The cluster's owner (`owner_user_id`, its creator unless ownership was moved) and the organization's admins may always generate `admin` kubeconfigs. Other people with write access to the workspace may as `mode` allows: `owner` lets nobody else, `members` lets the people in `members` up to their `role`, and `workspace` lets every writer. People with read access only never may. `caller.can_manage` says whether the caller may see and revoke everyone's kubeconfigs and change this setting; `caller.max_role` is the most a kubeconfig they generate may do, null when they may not generate one. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesClusterAccess
+            Success.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.get_kubernetes_cluster_access(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.get_kubernetes_cluster_access(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    def update_kubernetes_cluster_access(
+        self,
+        cluster_id: str,
+        *,
+        mode: KubernetesClusterAccessUpdateMode,
+        workspace_id: typing.Optional[str] = None,
+        members: typing.Optional[typing.Sequence[KubernetesAccessMember]] = OMIT,
+        owner_user_id: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesClusterAccess:
+        """
+        Sets the cluster's access `mode`, its `members` (kept in `members` mode only) and, optionally, a new owner. Only the cluster's owner and the organization's admins may change it; anyone else answers 403 `access_forbidden`. Kubeconfigs the new setting no longer allows are revoked at once, and `revoked` counts them. Kubeconfigs of organization admins and of the owner are kept. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        mode : KubernetesClusterAccessUpdateMode
+            `owner`: only the owner and organization admins; `members`: also the people in `members`; `workspace`: also every workspace writer.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        members : typing.Optional[typing.Sequence[KubernetesAccessMember]]
+            Kept in `members` mode only; each person once.
+
+        owner_user_id : typing.Optional[str]
+            Moves ownership to this person. Left out, the owner stays.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesClusterAccess
+            Success.
+
+        Examples
+        --------
+        from ibee import Ibee, KubernetesAccessMember
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.update_kubernetes_cluster_access(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+            mode="members",
+            members=[
+                KubernetesAccessMember(
+                    user_id="1042",
+                    role="read",
+                )
+            ],
+        )
+        """
+        _response = self._raw_client.update_kubernetes_cluster_access(
+            cluster_id,
+            mode=mode,
+            workspace_id=workspace_id,
+            members=members,
+            owner_user_id=owner_user_id,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def list_kubernetes_kubeconfigs(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesKubeconfigList:
+        """
+        Lists the cluster's kubeconfigs, newest first: everyone's for someone who may manage access (`can_manage`), the caller's own otherwise. Each shows its name, owner, role, expiry and `status` (`active`, `expired` or `revoked`); the kubeconfig file itself is returned only once, when it is generated (getKubernetesKubeconfig). Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesKubeconfigList
+            Success.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.list_kubernetes_kubeconfigs(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.list_kubernetes_kubeconfigs(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    def revoke_kubernetes_kubeconfig(
+        self,
+        cluster_id: str,
+        kubeconfig_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> RevokeKubernetesKubeconfigResponse:
+        """
+        Revokes one kubeconfig: its access is removed in the cluster and it stops working within a minute or two (`removing` is true until the cluster confirms). Anyone may revoke their own; someone who may manage access (`can_manage`) may revoke anyone's. Another person's kubeconfig the caller may not manage answers 404 `kubeconfig_not_found`. Revoking a revoked kubeconfig answers it again. The kubeconfig stays in listKubernetesKubeconfigs with `status` `revoked`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        kubeconfig_id : str
+            The kubeconfig's `id` from listKubernetesKubeconfigs.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        RevokeKubernetesKubeconfigResponse
+            Success. The `deletion` object says the kubeconfig is revoked (`state` `revoked`).
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.revoke_kubernetes_kubeconfig(
+            cluster_id="cluster_id",
+            kubeconfig_id="kubeconfig_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.revoke_kubernetes_kubeconfig(
+            cluster_id, kubeconfig_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    def list_kubernetes_cluster_registries(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesRegistryAttachmentList:
+        """
+        Lists the workspace's container registries attached to the cluster. Every namespace of the cluster can pull from an attached registry without image pull Secrets of your own. `state` is `attaching`, `attached`, `detaching` or `failed` (attach it again, or detach it). Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesRegistryAttachmentList
+            Success.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.list_kubernetes_cluster_registries(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.list_kubernetes_cluster_registries(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    def attach_kubernetes_cluster_registries(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        registry_id: typing.Optional[str] = OMIT,
+        registry_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Attaches container registries of the cluster's own workspace (listRegistries) so every namespace can pull from them, in one operation. Send `registry_ids`, or `registry_id` for one. Answers 202 with the operation. Attaching adds no workers and is not billed. Refusals: 404 `registry_not_found`; 409 `registry_not_ready`, `registry_name_attached`, `cluster_not_running` or `operation_in_progress`; 422 `registry_limit`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        registry_id : typing.Optional[str]
+
+        registry_ids : typing.Optional[typing.Sequence[str]]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.attach_kubernetes_cluster_registries(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+            registry_ids=["6a1f0c3e-2b7d-4e59-8f10-3c4d5e6f7a8b"],
+        )
+        """
+        _response = self._raw_client.attach_kubernetes_cluster_registries(
+            cluster_id,
+            workspace_id=workspace_id,
+            idempotency_key=idempotency_key,
+            registry_id=registry_id,
+            registry_ids=registry_ids,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def detach_kubernetes_cluster_registry(
+        self,
+        cluster_id: str,
+        registry_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> DetachKubernetesClusterRegistryResponse:
+        """
+        Detaches one container registry from the cluster: its namespaces can no longer pull from it with IBEE's credentials. The registry itself is not deleted. Answers 202 with the operation and a `deletion` object. Refusals: 404 `registry_not_attached`; 409 `registry_detaching`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        registry_id : str
+            The container registry's ID (`registry_id` in listKubernetesClusterRegistries).
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DetachKubernetesClusterRegistryResponse
+            Accepted. The `deletion` object says the registry is being detached (`state` `detaching`); follow `operation`.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.detach_kubernetes_cluster_registry(
+            cluster_id="cluster_id",
+            registry_id="registry_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.detach_kubernetes_cluster_registry(
+            cluster_id,
+            registry_id,
+            workspace_id=workspace_id,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def upgrade_kubernetes_cluster_tier(
+        self,
+        cluster_id: str,
+        *,
+        tier: KubernetesTierChangeTier,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Moves a running Standard cluster to the HA tier in place: its control plane grows to three replicas and no worker is replaced; workers added later are spread across hosts. There is no way back. Billing is asked about the HA tier's price first; a refusal is 402 `billing_denied`. Answers 202 with the operation; the cluster shows `tier` `ha` and `upgraded_from_standard` true once it succeeds. Refusals: 409 `cluster_already_ha`, `cluster_not_running` or `operation_in_progress`; 422 `tier_downgrade_unsupported` for `standard`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        tier : KubernetesTierChangeTier
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.upgrade_kubernetes_cluster_tier(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+            tier="standard",
+        )
+        """
+        _response = self._raw_client.upgrade_kubernetes_cluster_tier(
+            cluster_id,
+            tier=tier,
+            workspace_id=workspace_id,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def enable_kubernetes_optimize(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Turns Optimize on for an HA cluster: IBEE reads the cluster's pods and their CPU and memory use with a read-only identity (no Secrets, no logs, no changes) and suggests requests, limits and node sizes (getKubernetesOptimization). Suggestions start after 6 hours of samples and are complete after 7 days (14 for stateful workloads). Optimize adds no workers and is not billed. Answers 202 with the operation. Refusals: 409 `optimize_requires_ha`, `optimize_already_enabled`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.enable_kubernetes_optimize(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.enable_kubernetes_optimize(
+            cluster_id, workspace_id=workspace_id, idempotency_key=idempotency_key, request_options=request_options
+        )
+        return _response.data
+
+    def disable_kubernetes_optimize(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Turns Optimize off: sampling stops at once, the usage collected so far is deleted, and the read-only identity is removed from the cluster. Turning it on again starts collecting from zero. The cluster itself is not changed. Answers 202 with the operation. Refusals: 409 `optimize_already_disabled`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.disable_kubernetes_optimize(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.disable_kubernetes_optimize(
+            cluster_id, workspace_id=workspace_id, idempotency_key=idempotency_key, request_options=request_options
+        )
+        return _response.data
+
+    def get_kubernetes_optimization(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOptimization:
+        """
+        Returns what Optimize has collected and suggests for the cluster, as the portal's Optimize tab shows it: `collection` (how many days are sampled and any sampling error), `reserved_vs_used` (CPU and memory requested against used, per node), `workloads` (one row per workload with its suggested requests and limits; `preliminary` while based on less than the full window), `node_fit` (whether the pool could run on fewer or cheaper nodes, with the monthly saving in paise) and `pools` (each pool's plan and list price). Suggestions are read-only: nothing is applied to the cluster. With Optimize off, `collection.state` is `not_enabled` and `workloads` is empty. Prices are list prices, not your billed rate. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOptimization
+            Success.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.get_kubernetes_optimization(
+            cluster_id="cluster_id",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.get_kubernetes_optimization(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    def get_kubernetes_workload_usage(
+        self,
+        cluster_id: str,
+        namespace: str,
+        kind: str,
+        name: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        days: typing.Optional[int] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesWorkloadUsage:
+        """
+        Returns one workload's hourly CPU and memory use against its requests and limits, per container, for the last `days` days (1 to 30, default 7). `namespace`, `kind` and `name` are a workload row's fields from getKubernetesOptimization, matched exactly (`Deployment`, not `deployment`). Hours without samples are gaps (`samples` 0 and null usage), never filled in. Refusals: 409 `optimize_not_enabled` while Optimize is off; 404 `workload_not_found` when the workload has no usage in the last 30 days. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        namespace : str
+            The workload's namespace.
+
+        kind : str
+            The workload's kind, as getKubernetesOptimization names it.
+
+        name : str
+            The workload's name.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        days : typing.Optional[int]
+            Days of hourly usage to return, ending at the current hour.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesWorkloadUsage
+            Success.
+
+        Examples
+        --------
+        from ibee import Ibee
+
+        client = Ibee(
+            token="YOUR_TOKEN",
+        )
+        client.kubernetes.get_kubernetes_workload_usage(
+            cluster_id="cluster_id",
+            namespace="shop",
+            kind="Deployment",
+            name="web",
+            workspace_id="710995",
+        )
+        """
+        _response = self._raw_client.get_kubernetes_workload_usage(
+            cluster_id, namespace, kind, name, workspace_id=workspace_id, days=days, request_options=request_options
+        )
+        return _response.data
+
     def get_kubernetes_operation(
         self,
         operation_id: str,
@@ -795,6 +1446,8 @@ class AsyncKubernetesClient:
         idempotency_key: typing.Optional[str] = None,
         site_id: typing.Optional[str] = OMIT,
         tier: typing.Optional[KubernetesClusterCreateTier] = OMIT,
+        registry_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        optimize: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesOperationAccepted:
         """
@@ -827,6 +1480,12 @@ class AsyncKubernetesClient:
 
         tier : typing.Optional[KubernetesClusterCreateTier]
             `standard` runs one control-plane replica; `ha` runs three and spreads every pool's workers across hosts.
+
+        registry_ids : typing.Optional[typing.Sequence[str]]
+            Container registries of the workspace to attach once the cluster is running, as attachKubernetesClusterRegistries would. Each is checked when the create is accepted.
+
+        optimize : typing.Optional[bool]
+            Turn Optimize on with the create, as enableKubernetesOptimize would. HA clusters only: `true` with `tier` `standard` answers 422 `optimize_requires_ha`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -876,6 +1535,8 @@ class AsyncKubernetesClient:
             idempotency_key=idempotency_key,
             site_id=site_id,
             tier=tier,
+            registry_ids=registry_ids,
+            optimize=optimize,
             request_options=request_options,
         )
         return _response.data
@@ -888,7 +1549,7 @@ class AsyncKubernetesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesCluster:
         """
-        Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfig can be downloaded. Requires scope: kubernetes.read.
+        Returns one cluster with its node pools and latest operation. `customer_api_endpoint` is set once the cluster is `running` and its kubeconfigs can be generated. Requires scope: kubernetes.read.
 
         Parameters
         ----------
@@ -941,7 +1602,7 @@ class AsyncKubernetesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DeleteKubernetesClusterResponse:
         """
-        Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. The VPC and NAT gateway the cluster created stay unless the body chooses them; a chosen one is still kept while anything besides the cluster's own workers uses it (see getKubernetesClusterDeletePreview). Deleting the VPC without its NAT gateway is refused with 422 `vpc_needs_nat_gateway`. Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
+        Deletes the cluster, its control plane and every worker node. Answers 202 with the operation and a `deletion` object. Of what the cluster created, only what the body names is deleted: its VPC and NAT gateway, and the load balancers and Block Storage volumes that getKubernetesClusterDeletePreview lists, by ID, or everything with `all`. Without a body nothing else is deleted. A load balancer not named is detached from the cluster and kept as your own load balancer, with its address and no targets; a volume not named stays in Block Storage with its data. Both keep billing. A chosen VPC or NAT gateway is still kept while anything besides the cluster's own workers uses it. Deleting the VPC needs its NAT gateway (422 `vpc_needs_nat_gateway`) and every load balancer the cluster created (422 `vpc_has_load_balancers`) named too. An ID the preview doesn't list answers 422 `not_cluster_resource`; when the cluster's load balancers or volumes can't be read, a delete that names any of them, or the VPC, answers 503 `resources_unavailable` (retry). Another running change answers 409 `operation_in_progress`. Requires scope: kubernetes.write.
 
         Parameters
         ----------
@@ -981,8 +1642,8 @@ class AsyncKubernetesClient:
                 cluster_id="cluster_id",
                 workspace_id="710995",
                 delete=KubernetesClusterDeleteDelete(
-                    vpc=True,
-                    nat_gateway=True,
+                    load_balancers=["5b0c2a52-3f0e-4d55-9a3c-0d6c1f6f3b11"],
+                    volumes=["vol-7f3a9c"],
                 ),
             )
 
@@ -1006,7 +1667,7 @@ class AsyncKubernetesClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesClusterDeletePreview:
         """
-        Lists what a cluster delete may also remove: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each. Requires scope: kubernetes.read.
+        Lists what a cluster delete may also remove, each kept unless the delete names it: the VPC and NAT gateway the cluster created (null when it used an existing VPC), with how many other resources use each; the load balancers its LoadBalancer Services created; and the Block Storage volumes created for its PersistentVolumeClaims, with their size and claim. `load_balancers` or `volumes` is null when it couldn't be read. Requires scope: kubernetes.read.
 
         Parameters
         ----------
@@ -1105,10 +1766,13 @@ class AsyncKubernetesClient:
         cluster_id: str,
         *,
         workspace_id: typing.Optional[str] = None,
+        name: typing.Optional[str] = OMIT,
+        role: typing.Optional[KubernetesKubeconfigCreateRole] = OMIT,
+        expires_in_days: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KubernetesKubeconfig:
         """
-        Returns the cluster's kubeconfig, for `kubectl` and other Kubernetes tools. It carries a client certificate with administrator access to the cluster: store it like a password. Every call returns the same credential, and the API has no call to rotate or revoke it yet; deleting the cluster ends it. It needs write access because it administers workloads, and the answer is never cached. A cluster that is not `running` answers 409 `cluster_not_running`; one whose credential is still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
+        Generates a new kubeconfig for the person who owns the API token, for `kubectl` and other Kubernetes tools. Each call makes a new one with its own client certificate: `role` `admin` binds it to `cluster-admin`, `read` to `view`, and it expires after `expires_in_days`. The body is optional; left out, the kubeconfig is `admin`, named `kubeconfig`, and expires after 30 days. The private key is returned once and never stored, and the answer is never cached: store the file like a password. Revoke it with revokeKubernetesKubeconfig or on the cluster's Access tab in the portal; it stops working within a minute or two. Who may generate kubeconfigs is set by the cluster's owner: someone not allowed answers 403 `kubeconfig_forbidden`, and someone allowed read-only kubeconfigs only answers 403 `kubeconfig_role_forbidden` for `admin`. A cluster that is not `running` answers 409 `cluster_not_running`; a new cluster whose kubeconfigs are still being prepared answers 409 `kubeconfig_pending` (retry shortly). Requires scope: kubernetes.write.
 
         Parameters
         ----------
@@ -1117,6 +1781,15 @@ class AsyncKubernetesClient:
 
         workspace_id : typing.Optional[str]
             The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        name : typing.Optional[str]
+            A label to tell your kubeconfigs apart. Letters, digits, spaces, dots, dashes and underscores, starting with a letter or digit.
+
+        role : typing.Optional[KubernetesKubeconfigCreateRole]
+            `admin` binds the kubeconfig to `cluster-admin`; `read` binds it to `view` (no changes, no Secrets).
+
+        expires_in_days : typing.Optional[int]
+            Days until the kubeconfig expires.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1147,7 +1820,12 @@ class AsyncKubernetesClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.get_kubernetes_kubeconfig(
-            cluster_id, workspace_id=workspace_id, request_options=request_options
+            cluster_id,
+            workspace_id=workspace_id,
+            name=name,
+            role=role,
+            expires_in_days=expires_in_days,
+            request_options=request_options,
         )
         return _response.data
 
@@ -1365,6 +2043,715 @@ class AsyncKubernetesClient:
             replicas=replicas,
             autoscaling=autoscaling,
             request_options=request_options,
+        )
+        return _response.data
+
+    async def get_kubernetes_cluster_access(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesClusterAccess:
+        """
+        Returns the cluster's kubeconfig access setting and what the token's owner may do. The cluster's owner (`owner_user_id`, its creator unless ownership was moved) and the organization's admins may always generate `admin` kubeconfigs. Other people with write access to the workspace may as `mode` allows: `owner` lets nobody else, `members` lets the people in `members` up to their `role`, and `workspace` lets every writer. People with read access only never may. `caller.can_manage` says whether the caller may see and revoke everyone's kubeconfigs and change this setting; `caller.max_role` is the most a kubeconfig they generate may do, null when they may not generate one. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesClusterAccess
+            Success.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.get_kubernetes_cluster_access(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_kubernetes_cluster_access(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    async def update_kubernetes_cluster_access(
+        self,
+        cluster_id: str,
+        *,
+        mode: KubernetesClusterAccessUpdateMode,
+        workspace_id: typing.Optional[str] = None,
+        members: typing.Optional[typing.Sequence[KubernetesAccessMember]] = OMIT,
+        owner_user_id: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesClusterAccess:
+        """
+        Sets the cluster's access `mode`, its `members` (kept in `members` mode only) and, optionally, a new owner. Only the cluster's owner and the organization's admins may change it; anyone else answers 403 `access_forbidden`. Kubeconfigs the new setting no longer allows are revoked at once, and `revoked` counts them. Kubeconfigs of organization admins and of the owner are kept. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        mode : KubernetesClusterAccessUpdateMode
+            `owner`: only the owner and organization admins; `members`: also the people in `members`; `workspace`: also every workspace writer.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        members : typing.Optional[typing.Sequence[KubernetesAccessMember]]
+            Kept in `members` mode only; each person once.
+
+        owner_user_id : typing.Optional[str]
+            Moves ownership to this person. Left out, the owner stays.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesClusterAccess
+            Success.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee, KubernetesAccessMember
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.update_kubernetes_cluster_access(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+                mode="members",
+                members=[
+                    KubernetesAccessMember(
+                        user_id="1042",
+                        role="read",
+                    )
+                ],
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.update_kubernetes_cluster_access(
+            cluster_id,
+            mode=mode,
+            workspace_id=workspace_id,
+            members=members,
+            owner_user_id=owner_user_id,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def list_kubernetes_kubeconfigs(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesKubeconfigList:
+        """
+        Lists the cluster's kubeconfigs, newest first: everyone's for someone who may manage access (`can_manage`), the caller's own otherwise. Each shows its name, owner, role, expiry and `status` (`active`, `expired` or `revoked`); the kubeconfig file itself is returned only once, when it is generated (getKubernetesKubeconfig). Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesKubeconfigList
+            Success.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.list_kubernetes_kubeconfigs(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.list_kubernetes_kubeconfigs(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    async def revoke_kubernetes_kubeconfig(
+        self,
+        cluster_id: str,
+        kubeconfig_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> RevokeKubernetesKubeconfigResponse:
+        """
+        Revokes one kubeconfig: its access is removed in the cluster and it stops working within a minute or two (`removing` is true until the cluster confirms). Anyone may revoke their own; someone who may manage access (`can_manage`) may revoke anyone's. Another person's kubeconfig the caller may not manage answers 404 `kubeconfig_not_found`. Revoking a revoked kubeconfig answers it again. The kubeconfig stays in listKubernetesKubeconfigs with `status` `revoked`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        kubeconfig_id : str
+            The kubeconfig's `id` from listKubernetesKubeconfigs.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        RevokeKubernetesKubeconfigResponse
+            Success. The `deletion` object says the kubeconfig is revoked (`state` `revoked`).
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.revoke_kubernetes_kubeconfig(
+                cluster_id="cluster_id",
+                kubeconfig_id="kubeconfig_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.revoke_kubernetes_kubeconfig(
+            cluster_id, kubeconfig_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    async def list_kubernetes_cluster_registries(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesRegistryAttachmentList:
+        """
+        Lists the workspace's container registries attached to the cluster. Every namespace of the cluster can pull from an attached registry without image pull Secrets of your own. `state` is `attaching`, `attached`, `detaching` or `failed` (attach it again, or detach it). Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesRegistryAttachmentList
+            Success.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.list_kubernetes_cluster_registries(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.list_kubernetes_cluster_registries(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    async def attach_kubernetes_cluster_registries(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        registry_id: typing.Optional[str] = OMIT,
+        registry_ids: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Attaches container registries of the cluster's own workspace (listRegistries) so every namespace can pull from them, in one operation. Send `registry_ids`, or `registry_id` for one. Answers 202 with the operation. Attaching adds no workers and is not billed. Refusals: 404 `registry_not_found`; 409 `registry_not_ready`, `registry_name_attached`, `cluster_not_running` or `operation_in_progress`; 422 `registry_limit`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        registry_id : typing.Optional[str]
+
+        registry_ids : typing.Optional[typing.Sequence[str]]
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.attach_kubernetes_cluster_registries(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+                registry_ids=["6a1f0c3e-2b7d-4e59-8f10-3c4d5e6f7a8b"],
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.attach_kubernetes_cluster_registries(
+            cluster_id,
+            workspace_id=workspace_id,
+            idempotency_key=idempotency_key,
+            registry_id=registry_id,
+            registry_ids=registry_ids,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def detach_kubernetes_cluster_registry(
+        self,
+        cluster_id: str,
+        registry_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> DetachKubernetesClusterRegistryResponse:
+        """
+        Detaches one container registry from the cluster: its namespaces can no longer pull from it with IBEE's credentials. The registry itself is not deleted. Answers 202 with the operation and a `deletion` object. Refusals: 404 `registry_not_attached`; 409 `registry_detaching`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        registry_id : str
+            The container registry's ID (`registry_id` in listKubernetesClusterRegistries).
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DetachKubernetesClusterRegistryResponse
+            Accepted. The `deletion` object says the registry is being detached (`state` `detaching`); follow `operation`.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.detach_kubernetes_cluster_registry(
+                cluster_id="cluster_id",
+                registry_id="registry_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.detach_kubernetes_cluster_registry(
+            cluster_id,
+            registry_id,
+            workspace_id=workspace_id,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def upgrade_kubernetes_cluster_tier(
+        self,
+        cluster_id: str,
+        *,
+        tier: KubernetesTierChangeTier,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Moves a running Standard cluster to the HA tier in place: its control plane grows to three replicas and no worker is replaced; workers added later are spread across hosts. There is no way back. Billing is asked about the HA tier's price first; a refusal is 402 `billing_denied`. Answers 202 with the operation; the cluster shows `tier` `ha` and `upgraded_from_standard` true once it succeeds. Refusals: 409 `cluster_already_ha`, `cluster_not_running` or `operation_in_progress`; 422 `tier_downgrade_unsupported` for `standard`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        tier : KubernetesTierChangeTier
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.upgrade_kubernetes_cluster_tier(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+                tier="standard",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.upgrade_kubernetes_cluster_tier(
+            cluster_id,
+            tier=tier,
+            workspace_id=workspace_id,
+            idempotency_key=idempotency_key,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def enable_kubernetes_optimize(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Turns Optimize on for an HA cluster: IBEE reads the cluster's pods and their CPU and memory use with a read-only identity (no Secrets, no logs, no changes) and suggests requests, limits and node sizes (getKubernetesOptimization). Suggestions start after 6 hours of samples and are complete after 7 days (14 for stateful workloads). Optimize adds no workers and is not billed. Answers 202 with the operation. Refusals: 409 `optimize_requires_ha`, `optimize_already_enabled`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.enable_kubernetes_optimize(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.enable_kubernetes_optimize(
+            cluster_id, workspace_id=workspace_id, idempotency_key=idempotency_key, request_options=request_options
+        )
+        return _response.data
+
+    async def disable_kubernetes_optimize(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        idempotency_key: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOperationAccepted:
+        """
+        Turns Optimize off: sampling stops at once, the usage collected so far is deleted, and the read-only identity is removed from the cluster. Turning it on again starts collecting from zero. The cluster itself is not changed. Answers 202 with the operation. Refusals: 409 `optimize_already_disabled`, `cluster_not_running` or `operation_in_progress`. Requires scope: kubernetes.write.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        idempotency_key : typing.Optional[str]
+            A unique key for this change. Retry with the same key and body to get the same operation back; the same key with a different body answers 409 `idempotency_key_reused`. `X-Idempotency-Key` is accepted too.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOperationAccepted
+            Accepted. Follow `operation`.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.disable_kubernetes_optimize(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.disable_kubernetes_optimize(
+            cluster_id, workspace_id=workspace_id, idempotency_key=idempotency_key, request_options=request_options
+        )
+        return _response.data
+
+    async def get_kubernetes_optimization(
+        self,
+        cluster_id: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesOptimization:
+        """
+        Returns what Optimize has collected and suggests for the cluster, as the portal's Optimize tab shows it: `collection` (how many days are sampled and any sampling error), `reserved_vs_used` (CPU and memory requested against used, per node), `workloads` (one row per workload with its suggested requests and limits; `preliminary` while based on less than the full window), `node_fit` (whether the pool could run on fewer or cheaper nodes, with the monthly saving in paise) and `pools` (each pool's plan and list price). Suggestions are read-only: nothing is applied to the cluster. With Optimize off, `collection.state` is `not_enabled` and `workloads` is empty. Prices are list prices, not your billed rate. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesOptimization
+            Success.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.get_kubernetes_optimization(
+                cluster_id="cluster_id",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_kubernetes_optimization(
+            cluster_id, workspace_id=workspace_id, request_options=request_options
+        )
+        return _response.data
+
+    async def get_kubernetes_workload_usage(
+        self,
+        cluster_id: str,
+        namespace: str,
+        kind: str,
+        name: str,
+        *,
+        workspace_id: typing.Optional[str] = None,
+        days: typing.Optional[int] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> KubernetesWorkloadUsage:
+        """
+        Returns one workload's hourly CPU and memory use against its requests and limits, per container, for the last `days` days (1 to 30, default 7). `namespace`, `kind` and `name` are a workload row's fields from getKubernetesOptimization, matched exactly (`Deployment`, not `deployment`). Hours without samples are gaps (`samples` 0 and null usage), never filled in. Refusals: 409 `optimize_not_enabled` while Optimize is off; 404 `workload_not_found` when the workload has no usage in the last 30 days. Requires scope: kubernetes.read.
+
+        Parameters
+        ----------
+        cluster_id : str
+            The cluster's ID.
+
+        namespace : str
+            The workload's namespace.
+
+        kind : str
+            The workload's kind, as getKubernetesOptimization names it.
+
+        name : str
+            The workload's name.
+
+        workspace_id : typing.Optional[str]
+            The positive numeric workspace ID to scope this request to. Zero, negative, and non-numeric values are rejected.
+
+        days : typing.Optional[int]
+            Days of hourly usage to return, ending at the current hour.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        KubernetesWorkloadUsage
+            Success.
+
+        Examples
+        --------
+        import asyncio
+
+        from ibee import AsyncIbee
+
+        client = AsyncIbee(
+            token="YOUR_TOKEN",
+        )
+
+
+        async def main() -> None:
+            await client.kubernetes.get_kubernetes_workload_usage(
+                cluster_id="cluster_id",
+                namespace="shop",
+                kind="Deployment",
+                name="web",
+                workspace_id="710995",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_kubernetes_workload_usage(
+            cluster_id, namespace, kind, name, workspace_id=workspace_id, days=days, request_options=request_options
         )
         return _response.data
 

@@ -11,6 +11,7 @@ from .kubernetes_cluster_state import KubernetesClusterState
 from .kubernetes_cluster_tier import KubernetesClusterTier
 from .kubernetes_node_pool import KubernetesNodePool
 from .kubernetes_operation import KubernetesOperation
+from .kubernetes_optimize_setting import KubernetesOptimizeSetting
 
 
 class KubernetesCluster(UniversalBaseModel):
@@ -21,6 +22,11 @@ class KubernetesCluster(UniversalBaseModel):
     kubernetes_version: str
     tier: KubernetesClusterTier
     tier_sku_code: typing.Optional[str] = None
+    upgraded_from_standard: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    True when the cluster was moved from Standard to HA (upgradeKubernetesClusterTier).
+    """
+
     network_mode: str = pydantic.Field()
     """
     `create` when the cluster made its VPC, `existing` when it uses one from the workspace.
@@ -47,6 +53,7 @@ class KubernetesCluster(UniversalBaseModel):
     The most recent operation - what the cluster is doing now, or why it last failed.
     """
 
+    optimize: typing.Optional[KubernetesOptimizeSetting] = None
     created_at: dt.datetime
     updated_at: dt.datetime
 
