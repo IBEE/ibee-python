@@ -16,17 +16,12 @@ class KubernetesClusterDeletePreview(UniversalBaseModel):
     nat_gateway: typing.Optional[KubernetesDeletableResource] = None
     load_balancers: typing.Optional[typing.List[KubernetesDeletableResource]] = pydantic.Field(default=None)
     """
-    Always empty for now; clusters don't create load balancers yet.
+    Load balancers the cluster's LoadBalancer Services created. Null when they couldn't be read; a delete then keeps every one.
     """
 
     volumes: typing.Optional[typing.List[KubernetesDeletableResource]] = pydantic.Field(default=None)
     """
-    Always empty for now; clusters don't create volumes yet.
-    """
-
-    retained_volumes: typing.Optional[typing.List[KubernetesDeletableResource]] = pydantic.Field(default=None)
-    """
-    Block storage volumes the cluster's PersistentVolumeClaims created with a `Retain` reclaim policy. A cluster delete keeps them, and they stay billed until you delete them under Block Storage. Left out when there are none.
+    Block Storage volumes created for the cluster's PersistentVolumeClaims, whatever their reclaim policy. Null when they couldn't be read; a delete then keeps every one.
     """
 
     if IS_PYDANTIC_V2:

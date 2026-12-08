@@ -338,3 +338,107 @@ def test_api_tokens_list_create_get_delete_and_scopes() -> None:
         ("GET", "api-tokens/cred_1"), ("DELETE", "api-tokens/cred_1"),
     ]
     assert all(r.url.params["workspace_id"] == WS for r in rec.requests)
+
+
+# kubernetes (contract 0.18.1 to 0.20.0) -----------------------------------------
+
+K8S_CLUSTER = "019abcd0-1234-7000-8000-000000000001"
+K8S_OPERATION = {
+    "id": "019abcd0-1234-7000-8000-000000000003", "kind": "enable_optimize", "state": "pending",
+    "cluster_id": K8S_CLUSTER, "created_at": "2026-12-08T09:00:00Z", "updated_at": "2026-12-08T09:00:00Z",
+}
+K8S_CLUSTER_VIEW = {
+    "id": K8S_CLUSTER, "name": "web", "state": "running", "site_id": "s1", "kubernetes_version": "v1.37.1",
+    "tier": "ha", "upgraded_from_standard": True, "network_mode": "create", "connectivity": "nat",
+    "endpoint": {"address": "10.0.0.1", "api_port": 6443}, "node_pools": [],
+    "optimize": {"enabled": True, "changed_at": "2026-12-08T09:00:00Z"},
+    "created_at": "2026-12-08T09:00:00Z", "updated_at": "2026-12-08T09:00:00Z",
+}
+K8S_ACCEPTED = {"operation": K8S_OPERATION, "cluster": K8S_CLUSTER_VIEW}
+K8S_GRANT = {
+    "id": "019abcd0-1234-7000-8000-000000000004", "name": "laptop", "user_id": "1042", "role": "read",
+    "created_at": "2026-12-08T09:00:00Z", "expires_at": "2026-12-15T09:00:00Z", "revoked_at": None,
+    "revoke_reason": None, "status": "active", "removing": False,
+}
+K8S_ACCESS = {"owner_user_id": "1001", "mode": "members", "members": [{"user_id": "1042", "role": "read"}],
+              "caller": {"user_id": "1001", "can_manage": True, "max_role": "admin"}, "revoked": 0}
+K8S_REGISTRY = "6a1f0c3e-2b7d-4e59-8f10-3c4d5e6f7a8b"
+
+
+def test_kubernetes_access_kubeconfigs_registries_tier_and_optimize() -> None:
+    grant = K8S_GRANT["id"]
+    rec = Recorder(
+        (200, K8S_ACCESS),
+        (200, {**K8S_ACCESS, "revoked": 2}),
+        (200, {"items": [K8S_GRANT], "can_manage": True}),
+        (200, {**K8S_GRANT, "status": "revoked", "removing": True,
+               "deletion": {"resource_id": grant, "state": "revoked"}}),
+        (200, {"items": [{"id": "a1", "registry_id": K8S_REGISTRY, "registry_name": "team", "state": "attached",
+                          "created_at": "2026-12-08T09:00:00Z", "updated_at": "2026-12-08T09:00:00Z"}]}),
+        (202, K8S_ACCEPTED),
+        (202, {**K8S_ACCEPTED, "deletion": {"resource_id": K8S_REGISTRY, "state": "detaching"}}),
+        (202, K8S_ACCEPTED),
+        (202, K8S_ACCEPTED),
+        (202, K8S_ACCEPTED),
+        (200, {"cluster_id": K8S_CLUSTER, "generated_at": "2026-12-08T09:00:00Z",
+               "optimize": {"enabled": True}, "collection": {"state": "collecting", "day": 1, "days_required": 7},
+               "reserved_vs_used": None, "workloads": [{"namespace": "shop", "kind": "Deployment", "name": "web",
+                                                        "status": "collecting", "preliminary": True}],
+               "node_fit": {"status": "collecting", "headline": "Collecting data, day 1 of 7"}, "pools": []}),
+        (200, {"cluster_id": K8S_CLUSTER, "namespace": "shop", "kind": "Deployment", "name": "web",
+               "generated_at": "2026-12-08T09:00:00Z",
+               "window": {"days": 3, "from": "2026-12-05T10:00:00Z", "to": "2026-12-08T09:00:00Z", "step_seconds": 3600},
+               "interval_seconds": 60, "containers": [{"name": "app", "points": [{"hour": "2026-12-08T09:00:00Z",
+                                                                                  "samples": 0}]}]}),
+    )
+    k8s = client(rec, workspace_id=WS).kubernetes
+    assert k8s.get_kubernetes_cluster_access(K8S_CLUSTER).caller.can_manage is True
+    changed = k8s.update_kubernetes_cluster_access(K8S_CLUSTER, mode="members",
+                                                   members=[{"user_id": "1042", "role": "read"}])
+    assert changed.revoked == 2
+    assert rec.body(1) == {"mode": "members", "members": [{"user_id": "1042", "role": "read"}]}
+    assert k8s.list_kubernetes_kubeconfigs(K8S_CLUSTER).items[0].name == "laptop"
+    revoked = k8s.revoke_kubernetes_kubeconfig(K8S_CLUSTER, grant)
+    assert (revoked.status, revoked.deletion.state) == ("revoked", "revoked")
+    assert k8s.list_kubernetes_cluster_registries(K8S_CLUSTER).items[0].registry_name == "team"
+    k8s.attach_kubernetes_cluster_registries(K8S_CLUSTER, registry_ids=[K8S_REGISTRY])
+    assert rec.body(5) == {"registry_ids": [K8S_REGISTRY]}
+    assert k8s.detach_kubernetes_cluster_registry(K8S_CLUSTER, K8S_REGISTRY).deletion.state == "detaching"
+    upgraded = k8s.upgrade_kubernetes_cluster_tier(K8S_CLUSTER, tier="ha")
+    assert rec.body(7) == {"tier": "ha"}
+    assert upgraded.cluster.upgraded_from_standard is True and upgraded.cluster.optimize.enabled is True
+    k8s.enable_kubernetes_optimize(K8S_CLUSTER)
+    k8s.disable_kubernetes_optimize(K8S_CLUSTER)
+    assert k8s.get_kubernetes_optimization(K8S_CLUSTER).collection.state == "collecting"
+    usage = k8s.get_kubernetes_workload_usage(K8S_CLUSTER, "shop", "Deployment", "web", days=3)
+    assert usage.containers[0].points[0].samples == 0
+    base = f"kubernetes/clusters/{K8S_CLUSTER}"
+    assert _calls(rec) == [
+        ("GET", f"{base}/access"), ("PUT", f"{base}/access"), ("GET", f"{base}/kubeconfigs"),
+        ("DELETE", f"{base}/kubeconfigs/{grant}"), ("GET", f"{base}/registries"), ("POST", f"{base}/registries"),
+        ("DELETE", f"{base}/registries/{K8S_REGISTRY}"), ("POST", f"{base}/tier"), ("POST", f"{base}/optimize"),
+        ("DELETE", f"{base}/optimize"), ("GET", f"{base}/optimization"),
+        ("GET", f"{base}/optimization/workloads/shop/Deployment/web/usage"),
+    ]
+    assert rec.requests[-1].url.params["days"] == "3"
+    assert all(r.url.params["workspace_id"] == WS for r in rec.requests)
+    # Every Kubernetes change carries a retry key the SDK made up.
+    for index in (5, 6, 7, 8, 9):
+        assert rec.requests[index].headers["idempotency-key"]
+
+
+def test_kubernetes_delete_choices_and_kubeconfig_options_are_sent_as_given() -> None:
+    rec = Recorder(
+        (202, {**K8S_ACCEPTED, "deletion": {"resource_id": K8S_CLUSTER, "state": "deleting"}}),
+        (202, {**K8S_ACCEPTED, "deletion": {"resource_id": K8S_CLUSTER, "state": "deleting"}}),
+        (200, {**K8S_GRANT, "filename": "web-laptop.kubeconfig", "kubeconfig": "apiVersion: v1\n"}),
+    )
+    k8s = client(rec, workspace_id=WS).kubernetes
+    k8s.delete_kubernetes_cluster(K8S_CLUSTER, delete={"load_balancers": ["lb-1"], "volumes": ["vol-1"],
+                                                       "vpc": True, "nat_gateway": True})
+    assert rec.body(0) == {"delete": {"load_balancers": ["lb-1"], "volumes": ["vol-1"], "vpc": True, "nat_gateway": True}}
+    k8s.delete_kubernetes_cluster(K8S_CLUSTER, delete={"all": True})
+    assert rec.body(1) == {"delete": {"all": True}}
+    issued = k8s.get_kubernetes_kubeconfig(K8S_CLUSTER, name="laptop", role="read", expires_in_days=7)
+    assert rec.body(2) == {"name": "laptop", "role": "read", "expires_in_days": 7}
+    assert (issued.role, issued.status, issued.filename) == ("read", "active", "web-laptop.kubeconfig")

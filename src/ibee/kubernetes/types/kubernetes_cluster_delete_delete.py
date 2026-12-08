@@ -3,18 +3,38 @@
 import typing
 
 import pydantic
+import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ...core.serialization import FieldMetadata
 
 
 class KubernetesClusterDeleteDelete(UniversalBaseModel):
+    all_: typing_extensions.Annotated[
+        typing.Optional[bool],
+        FieldMetadata(alias="all"),
+        pydantic.Field(
+            alias="all",
+            description="Delete everything the cluster created: its VPC and NAT gateway (when it created them), every load balancer and every volume, including any created after the preview. Send it alone.",
+        ),
+    ] = None
     vpc: typing.Optional[bool] = pydantic.Field(default=None)
     """
-    Also delete the VPC the cluster created. Needs `nat_gateway` too.
+    Also delete the VPC the cluster created. Needs `nat_gateway` and every load balancer in `load_balancers` too.
     """
 
     nat_gateway: typing.Optional[bool] = pydantic.Field(default=None)
     """
     Also delete the NAT gateway the cluster created.
+    """
+
+    load_balancers: typing.Optional[typing.List[str]] = pydantic.Field(default=None)
+    """
+    IDs of the load balancers to delete, from the delete preview.
+    """
+
+    volumes: typing.Optional[typing.List[str]] = pydantic.Field(default=None)
+    """
+    IDs of the Block Storage volumes to delete, from the delete preview. Their data is erased.
     """
 
     if IS_PYDANTIC_V2:

@@ -9,6 +9,8 @@ if typing.TYPE_CHECKING:
     from .types import (
         DeleteKubernetesClusterResponse,
         DeleteKubernetesNodePoolResponse,
+        DetachKubernetesClusterRegistryResponse,
+        KubernetesClusterAccessUpdateMode,
         KubernetesClusterCreateConnectivity,
         KubernetesClusterCreateNetwork,
         KubernetesClusterCreateNetworkCreate,
@@ -17,10 +19,15 @@ if typing.TYPE_CHECKING:
         KubernetesClusterCreateNetwork_Existing,
         KubernetesClusterCreateTier,
         KubernetesClusterDeleteDelete,
+        KubernetesKubeconfigCreateRole,
+        KubernetesTierChangeTier,
+        RevokeKubernetesKubeconfigResponse,
     )
 _dynamic_imports: typing.Dict[str, str] = {
     "DeleteKubernetesClusterResponse": ".types",
     "DeleteKubernetesNodePoolResponse": ".types",
+    "DetachKubernetesClusterRegistryResponse": ".types",
+    "KubernetesClusterAccessUpdateMode": ".types",
     "KubernetesClusterCreateConnectivity": ".types",
     "KubernetesClusterCreateNetwork": ".types",
     "KubernetesClusterCreateNetworkCreate": ".types",
@@ -29,6 +36,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "KubernetesClusterCreateNetwork_Existing": ".types",
     "KubernetesClusterCreateTier": ".types",
     "KubernetesClusterDeleteDelete": ".types",
+    "KubernetesKubeconfigCreateRole": ".types",
+    "KubernetesTierChangeTier": ".types",
+    "RevokeKubernetesKubeconfigResponse": ".types",
 }
 
 
@@ -56,6 +66,8 @@ def __dir__():
 __all__ = [
     "DeleteKubernetesClusterResponse",
     "DeleteKubernetesNodePoolResponse",
+    "DetachKubernetesClusterRegistryResponse",
+    "KubernetesClusterAccessUpdateMode",
     "KubernetesClusterCreateConnectivity",
     "KubernetesClusterCreateNetwork",
     "KubernetesClusterCreateNetworkCreate",
@@ -64,4 +76,7 @@ __all__ = [
     "KubernetesClusterCreateNetwork_Existing",
     "KubernetesClusterCreateTier",
     "KubernetesClusterDeleteDelete",
+    "KubernetesKubeconfigCreateRole",
+    "KubernetesTierChangeTier",
+    "RevokeKubernetesKubeconfigResponse",
 ]

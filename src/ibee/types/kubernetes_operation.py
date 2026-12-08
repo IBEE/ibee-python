@@ -13,7 +13,7 @@ class KubernetesOperation(UniversalBaseModel):
     id: str
     kind: str = pydantic.Field()
     """
-    What the operation does, for example `create_cluster`, `create_node_pool`, `scale_node_pool`, `delete_node_pool` or `delete_cluster`.
+    What the operation does: `create_cluster`, `delete_cluster`, `create_node_pool`, `scale_node_pool`, `delete_node_pool`, `attach_registry`, `detach_registry`, `upgrade_tier`, `enable_optimize` or `disable_optimize`.
     """
 
     state: KubernetesOperationState
