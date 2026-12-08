@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.0 (unreleased)
+## 0.14.0 (8 December 2026)
 
 - Kubernetes access, kubeconfigs, registries, HA upgrade and Optimize (contract 0.20.0,
   283 operations). New calls on `client.kubernetes` (sync and async):
