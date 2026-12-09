@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The SDK names only the production API, `https://api.ibee.ai/v1`.
+  `IbeeEnvironment` has one member, `PRODUCTION`, and `IBEE_ENV` accepts `prod` or
+  `production`. To call another endpoint, pass `base_url=` or set `IBEE_BASE_URL`.
+
 ## 0.14.0 (8 December 2026)
 
 - Kubernetes access, kubeconfigs, registries, HA upgrade and Optimize (contract 0.20.0,
@@ -203,8 +209,8 @@
 ## 0.6.0
 
 Generated from the public API contract 0.7.1 (`contract/ibee-cloud.yaml`, 225
-operations; 0.5.2 was generated from 0.4.1). The public API now runs through
-portal-client-api, which applies the portal's own checks, so the SDK is the generated
+operations; 0.5.2 was generated from 0.4.1). The public API now applies the
+portal's own checks, so the SDK is the generated
 client alone: the hand layer of temporary behaviours (`ibee.held`) is removed, and
 every request is sent as you pass it. What stays hand-written is configuration
 (`ibee/client.py`), the transport (`ibee/transport.py`: workspace default, automatic
@@ -773,8 +779,7 @@ auto-paging.
   transport as the typed classes above (for example a 404 on `list_*` is now a
   `NotFoundError`, a 422 an `UnprocessableEntityError`). All remain `ApiError`
   subclasses.
-- **Token/environment check.** A development token used against
-  `api.ibee.ai`, or a production token against `api.ibee.co.in`, raises
+- **Token/environment check.** A token used against the wrong environment raises
   `IbeeValidationError(code="token_environment_mismatch")`; empty tokens or tokens
   with line breaks raise `invalid_token`.
 - **Base URL validation.** `base_url` must be an absolute `https://` URL (`http://`
@@ -888,7 +893,7 @@ auto-paging.
   `detach_*_vm_volume` volume ids must be 24 hexadecimal characters.
 - **Object Storage.** `create_bucket` checks the portal's name rule (upper-case is
   rejected), `region` is now optional (defaults to `in-south-1` on
-  https://api.ibee.ai and `in-south-2` on https://api.ibee.co.in; required for
+  https://api.ibee.ai; required for
   other base URLs), sends `object_lock_enabled=true` with `default_retention`,
   and checks the retention mode and days (1-36500) or years (1-100).
   `delete_bucket` reads the bucket first and refuses one with Object Lock or with

@@ -5,4 +5,3 @@ import enum
 
 class IbeeEnvironment(enum.Enum):
     PRODUCTION = "https://api.ibee.ai/v1"
-    DEVELOPMENT = "https://api.ibee.co.in/v1"

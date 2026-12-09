@@ -45,7 +45,7 @@ jobs:
           ):
               assert hasattr(client, ns), f"missing namespace: {ns}"
           assert IbeeEnvironment.PRODUCTION.value == "https://api.ibee.ai/v1"
-          assert IbeeEnvironment.DEVELOPMENT.value == "https://api.ibee.co.in/v1"
+          assert [e.name for e in IbeeEnvironment] == ["PRODUCTION"]
           print("smoke test passed")
           EOF
 
