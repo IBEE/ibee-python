@@ -35,8 +35,8 @@ def test_missing_token_is_a_configuration_error() -> None:
 
 def test_endpoint_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _base(Ibee(token="t")) == "https://api.ibee.ai/v1"
-    monkeypatch.setenv("IBEE_ENV", "dev")
-    assert _base(Ibee(token="t")) == "https://api.ibee.co.in/v1"
+    monkeypatch.setenv("IBEE_ENV", "production")
+    assert _base(Ibee(token="t")) == "https://api.ibee.ai/v1"
     monkeypatch.setenv("IBEE_ENDPOINT", "https://endpoint.example.test/v1")
     assert _base(Ibee(token="t")) == "https://endpoint.example.test/v1"
     monkeypatch.setenv("IBEE_BASE_URL", "https://base.example.test/v1/")
@@ -64,11 +64,13 @@ def test_unsafe_base_urls_are_refused(url: str) -> None:
 
 
 def test_environment_names() -> None:
-    assert environment_from_name("Development ") is IbeeEnvironment.DEVELOPMENT
+    assert environment_from_name("Production ") is IbeeEnvironment.PRODUCTION
     assert environment_from_name("") is IbeeEnvironment.PRODUCTION
-    with pytest.raises(IbeeValidationError) as info:
-        environment_from_name("staging")
-    assert info.value.code == "invalid_environment"
+    assert [e.name for e in IbeeEnvironment] == ["PRODUCTION"]
+    for name in ("staging", "dev", "development"):
+        with pytest.raises(IbeeValidationError) as info:
+            environment_from_name(name)
+        assert info.value.code == "invalid_environment"
 
 
 def test_tokens_are_sent_as_given_to_any_endpoint() -> None:

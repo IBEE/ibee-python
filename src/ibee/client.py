@@ -6,7 +6,7 @@ Configuration, first match wins:
 * token: ``token=``, then ``IBEE_API_TOKEN``, then ``IBEE_TOKEN``;
 * workspace: ``workspace_id=``, then ``IBEE_WORKSPACE_ID`` (sent when a call passes none);
 * endpoint: ``base_url=``, ``environment=``, ``IBEE_BASE_URL``, ``IBEE_ENDPOINT``, then
-  ``IBEE_ENV`` (``dev``/``development`` or ``prod``/``production``); default production.
+  ``IBEE_ENV`` (``prod``/``production``); default production.
   The base URL must be ``https`` (``http`` only for localhost) with no credentials,
   query or fragment.
 
@@ -38,14 +38,12 @@ class IbeeValidationError(ValueError):
 
 
 def environment_from_name(name: typing.Optional[str]) -> IbeeEnvironment:
-    """``dev``/``development`` or ``prod``/``production`` (empty means production)."""
+    """``prod``/``production`` (empty means production)."""
     value = (name or "").strip().lower()
-    if value in ("dev", "development"):
-        return IbeeEnvironment.DEVELOPMENT
     if value in ("", "prod", "production"):
         return IbeeEnvironment.PRODUCTION
     raise IbeeValidationError(
-        "Invalid IBEE_ENV: use dev, development, prod or production", code="invalid_environment", field="environment"
+        "Invalid IBEE_ENV: use prod or production, or set IBEE_BASE_URL", code="invalid_environment", field="environment"
     )
 
 

@@ -43,7 +43,7 @@ Or from the environment, first match wins:
 | --- | --- | --- |
 | Token | `token=` | `IBEE_API_TOKEN`, then `IBEE_TOKEN` |
 | Workspace | `workspace_id=` (each call may pass its own) | `IBEE_WORKSPACE_ID` |
-| Endpoint | `base_url=`, `environment=IbeeEnvironment.DEVELOPMENT` | `IBEE_BASE_URL`, `IBEE_ENDPOINT`, then `IBEE_ENV` (`dev` or `prod`) |
+| Endpoint | `base_url=` | `IBEE_BASE_URL`, then `IBEE_ENDPOINT` |
 
 The default endpoint is production, `https://api.ibee.ai/v1`. A base URL must be
 `https` (`http` only for localhost).
