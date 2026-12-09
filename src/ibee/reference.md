@@ -26206,7 +26206,7 @@ client.kubernetes.update_kubernetes_cluster_access(
 <dl>
 <dd>
 
-**owner_user_id:** `typing.Optional[str]` — Moves ownership to this person. Left out, the owner stays.
+**owner_user_id:** `typing.Optional[str]` — Moves ownership to this person. `null` leaves the cluster without an owner, for organization admins to manage. Left out, the owner stays.
     
 </dd>
 </dl>

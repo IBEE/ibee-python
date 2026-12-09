@@ -2334,7 +2334,7 @@ class RawKubernetesClient:
             Kept in `members` mode only; each person once.
 
         owner_user_id : typing.Optional[str]
-            Moves ownership to this person. Left out, the owner stays.
+            Moves ownership to this person. `null` leaves the cluster without an owner, for organization admins to manage. Left out, the owner stays.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -6807,7 +6807,7 @@ class AsyncRawKubernetesClient:
             Kept in `members` mode only; each person once.
 
         owner_user_id : typing.Optional[str]
-            Moves ownership to this person. Left out, the owner stays.
+            Moves ownership to this person. `null` leaves the cluster without an owner, for organization admins to manage. Left out, the owner stays.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
