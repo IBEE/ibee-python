@@ -194,9 +194,10 @@ The full method list is in [`src/ibee/reference.md`](src/ibee/reference.md).
 
 Every HTTP error raises the status-named class from `ibee.errors` for the statuses
 the contract declares (`BadRequestError`, `UnauthorizedError`, `PaymentRequiredError`,
-`ForbiddenError`, `NotFoundError`, `ConflictError`, `UnprocessableEntityError`,
-`LockedError`, `ServiceUnavailableError`), or `ApiError` for any other status
-(429, 500, 502, 504, ...). All of them subclass
+`ForbiddenError`, `NotFoundError`, `ConflictError`, `ContentTooLargeError`,
+`UnprocessableEntityError`, `LockedError`, `TooManyRequestsError`,
+`InternalServerError`, `BadGatewayError`, `ServiceUnavailableError`,
+`GatewayTimeoutError`), or `ApiError` for any other status. All of them subclass
 `ibee.core.api_error.ApiError` and carry the server's answer as received:
 
 ```python
