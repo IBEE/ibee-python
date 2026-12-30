@@ -124,6 +124,22 @@ The file never passes through the API and the API token is not sent with it. One
 carries one whole file of at most 80,000,000 bytes (the server's limit, in the
 link's `max_bytes`); use an S3 tool for larger files.
 
+Pass a path to `AsyncIbee.upload_file` to keep file reads and hashing off the
+event loop. Dispatching a worker can slow sequential uploads of small files.
+Cancelling preparation stops the upload without waiting for the worker.
+An open or read already in progress can still finish. The worker checks
+for cancellation between file operations and after each 1 MiB of hashing.
+Buffers and open files are still read and hashed on the calling thread.
+
+Each upload keeps a full snapshot in memory so the signed bytes match the PUT.
+For paths, the SDK bounds the read by the larger of the opened file's size and
+the single-link limit, plus one byte to detect growth. A source that exceeds
+both bounds raises `OSError` before the SDK requests a link.
+
+The storage PUT uses the signed URL and headers without inheriting API
+authentication, cookies, query parameters or custom API headers. A storage
+redirect raises `ApiError` so the SDK never replays the file at a second URL.
+
 ```python
 uploaded = client.upload_file("my-bucket", "docs/report.pdf", "report.pdf",
                               content_type="application/pdf")
