@@ -14,15 +14,24 @@ refused ``PUT`` raises :class:`ibee.core.api_error.ApiError` with the S3 gateway
 answer unchanged. Confirm the result with ``object_storage.get_object_metadata``.
 """
 
+import asyncio
 import base64
 import dataclasses
 import hashlib
+import inspect
 import os
 import typing
 
 import httpx
 
 from .core.api_error import ApiError
+
+try:
+    import sniffio
+except ImportError:
+    _async_library = None  # Trio installs sniffio as a dependency.
+else:
+    _async_library = sniffio.current_async_library
 
 #: A path, the bytes themselves, or an open binary file.
 FileInput = typing.Union[str, "os.PathLike[str]", bytes, bytearray, memoryview, typing.BinaryIO]
@@ -57,6 +66,30 @@ def read_file(file: FileInput) -> bytes:
     return bytes(data)
 
 
+def _prepare_file(file: FileInput) -> tuple[bytes, str]:
+    data = read_file(file)
+    return data, checksum_sha256(data)
+
+
+async def _prepare_file_async(file: FileInput) -> tuple[bytes, str]:
+    # Snapshot mutable buffers before yielding. Caller-owned readers may be thread-affine.
+    if isinstance(file, (bytes, bytearray, memoryview)) or not isinstance(file, (str, os.PathLike)):
+        return _prepare_file(file)
+
+    # Resolve user-defined __fspath__ here. Only the worker opens and closes the file.
+    path = os.fsdecode(file)
+    if _async_library is not None and _async_library() == "trio":
+        import trio
+
+        # Trio renamed the cancellation option after 0.22. Only local work can outlive the task.
+        run_sync = trio.to_thread.run_sync
+        params = inspect.signature(run_sync).parameters
+        cancel = "abandon_on_cancel" if "abandon_on_cancel" in params else "cancellable"
+        options: dict[str, typing.Any] = {cancel: True}
+        return await run_sync(_prepare_file, path, **options)
+    return await asyncio.to_thread(_prepare_file, path)
+
+
 def _put_request(http: httpx.Client | httpx.AsyncClient, link: typing.Any, data: bytes) -> httpx.Request:
     # httpx sets Content-Length from the body (the same value the link signed).
     headers = {k: v for k, v in (link.headers or {}).items() if k.lower() != "content-length"}
@@ -88,8 +121,7 @@ def upload_file(
     workspace_id: typing.Optional[str] = None,
 ) -> UploadedObject:
     """Upload ``file`` to ``object_path`` in ``bucket_name`` with one upload link (see the module docstring)."""
-    data = read_file(file)
-    checksum = checksum_sha256(data)
+    data, checksum = _prepare_file(file)
     extra: typing.Dict[str, typing.Any] = {}
     if content_type is not None:
         extra["content_type"] = content_type
@@ -114,8 +146,7 @@ async def upload_file_async(
     workspace_id: typing.Optional[str] = None,
 ) -> UploadedObject:
     """Async :func:`upload_file`, for :class:`ibee.AsyncIbee`."""
-    data = read_file(file)
-    checksum = checksum_sha256(data)
+    data, checksum = await _prepare_file_async(file)
     extra: typing.Dict[str, typing.Any] = {}
     if content_type is not None:
         extra["content_type"] = content_type
