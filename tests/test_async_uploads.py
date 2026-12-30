@@ -2,15 +2,18 @@
 
 import asyncio
 import base64
+import gc
 import hashlib
 import io
+import sys
 import threading
+import weakref
 
 import httpx
 import pytest
-from mockapi import WS, Recorder, async_client
+from mockapi import BASE, WS, Recorder, async_client
 
-from ibee import uploads
+from ibee import AsyncIbee, Ibee, uploads
 from ibee.core.api_error import ApiError
 
 DATA = b"original\x00payload"
@@ -68,22 +71,44 @@ def test_path_read_and_checksum_run_off_loop(tmp_path, monkeypatch, backend):
     assert (result.size_bytes, result.checksum_sha256, result.etag) == (len(DATA), SHA, '"mock"')
 
 
-def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch):
-    path = tmp_path / "source"
+@pytest.mark.parametrize("stall", ["read", "checksum"])
+def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch, stall):
+    path = tmp_path / "small"
     path.write_bytes(DATA)
     api = Recorder()
     release = threading.Event()
+    opened = []
+    reads = []
 
     async def run():
         loop = asyncio.get_running_loop()
         started = asyncio.Event()
 
-        def hold_checksum(data):
+        def pause():
             loop.call_soon_threadsafe(started.set)
             assert release.wait(timeout=5)
+
+        def track_open(name, mode):
+            handle = open(name, mode)
+            opened.append(handle)
+            read = handle.read
+
+            def track_read(size=-1):
+                reads.append(size)
+                if stall == "read":
+                    pause()
+                return read(size)
+
+            handle.read = track_read
+            return handle
+
+        def hold_checksum(data):
+            pause()
             return SHA
 
-        monkeypatch.setattr(uploads, "checksum_sha256", hold_checksum)
+        monkeypatch.setattr(uploads, "open", track_open, raising=False)
+        if stall == "checksum":
+            monkeypatch.setattr(uploads, "checksum_sha256", hold_checksum)
         task = asyncio.create_task(async_client(api, workspace_id=WS).upload_file("b", "object", str(path)))
         try:
             await asyncio.wait_for(started.wait(), timeout=5)
@@ -93,7 +118,9 @@ def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch
         finally:
             release.set()
 
-    asyncio.run(run())
+    asyncio.run(run())  # Also joins the default executor.
+    assert len(opened) == 1 and opened[0].closed
+    assert reads == [len(DATA) + 1]
     assert api.requests == []
 
 
@@ -141,3 +168,105 @@ def test_storage_refusal_is_preserved(tmp_path):
         asyncio.run(async_client(api, workspace_id=WS).upload_file("b", "object", path))
     assert (info.value.status_code, info.value.body, info.value.headers["request-id"]) == (403, "<Denied/>", "mock")
     assert [r.method for r in api.requests] == ["POST", "PUT"]
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_signed_put_does_not_inherit_api_credentials(asynchronous):
+    class ClientAuth(httpx.Auth):
+        def auth_flow(self, request):
+            request.headers.setdefault("Authorization", "Bearer client-auth")
+            yield request
+
+    signed_url = LINK["url"] + "?X-Amz-Signature=synthetic"
+    headers = {**LINK["headers"], "Content-Type": "text/plain", "x-amz-meta-key": "signed"}
+    # Following a 307 would replay the file and merge the client's cookies again.
+    redirect = (307, "redirect", {"Location": "https://other.example.test/object"})
+    api = Recorder((200, {**LINK, "url": signed_url, "headers": headers}), redirect, (200, ""))
+    options = dict(
+        auth=ClientAuth(),
+        follow_redirects=True,
+        headers={"Authorization": "Bearer client-default", "X-Api-Key": "api-only"},
+        cookies={"session": "api-only"},
+        params={"api_key": "api-only"},
+        transport=httpx.MockTransport(api),
+    )
+    sdk_options = dict(token="synthetic", base_url=BASE, workspace_id=WS)
+
+    async def run():
+        async with httpx.AsyncClient(**options) as http:
+            await AsyncIbee(httpx_client=http, **sdk_options).upload_file("b", "object", DATA)
+
+    with pytest.raises(ApiError) as error:
+        if asynchronous:
+            asyncio.run(run())
+        else:
+            with httpx.Client(**options) as http:
+                Ibee(httpx_client=http, **sdk_options).upload_file("b", "object", DATA)
+
+    assert (error.value.status_code, error.value.body) == (307, "redirect")
+    post, put = api.requests
+    assert post.headers["authorization"] == "Bearer synthetic"
+    assert post.headers["x-api-key"] == "api-only" and "session=api-only" in post.headers["cookie"]
+    assert post.url.params["api_key"] == "api-only"
+    assert (put.method, str(put.url), put.content) == ("PUT", signed_url, DATA)
+    assert not {"authorization", "cookie", "x-api-key"}.intersection(put.headers)
+    assert all(put.headers[key] == value for key, value in headers.items())
+
+
+def test_growing_path_never_uploads_a_truncated_prefix(tmp_path, monkeypatch):
+    path = tmp_path / "growing"
+    api = Recorder((200, LINK), (200, ""))
+    sdk = async_client(api, workspace_id=WS)
+    monkeypatch.setattr(uploads, "_MAX_LINK_BYTES", len(DATA))
+
+    def growing_open(name, mode):
+        handle = open(name, mode)
+        read = handle.read
+
+        def grow_then_read(size):
+            if not handle.tell():
+                path.write_bytes(payload)
+            return read(size)
+
+        handle.read = grow_then_read
+        return handle
+
+    monkeypatch.setattr(uploads, "open", growing_open, raising=False)
+    path.write_bytes(b"")
+    payload = DATA
+    asyncio.run(sdk.upload_file("b", "object", path))
+    assert api.requests[1].content == DATA
+
+    path.write_bytes(b"")
+    payload = DATA + b"!"
+    with pytest.raises(OSError, match="grew"):
+        asyncio.run(sdk.upload_file("b", "object", path))
+    assert len(api.requests) == 2
+
+
+@pytest.mark.skipif(sys.implementation.name != "cpython", reason="checks immediate release by reference counting")
+def test_completed_put_does_not_retain_the_payload_until_cyclic_gc(tmp_path):
+    path = tmp_path / "source"
+    path.write_bytes(DATA)
+    requests = []
+
+    def serve(request):
+        if request.method == "POST":
+            return httpx.Response(200, json=LINK)
+        requests.append(weakref.ref(request))
+        return httpx.Response(200, headers={"ETag": "done"})
+
+    async def run():
+        sdk = async_client(serve, workspace_id=WS)
+        for _ in range(3):
+            result = await sdk.upload_file("b", "object", path)
+            assert result.etag == "done"
+            assert requests[-1]() is None
+
+    enabled = gc.isenabled()
+    try:
+        gc.disable()
+        asyncio.run(run())
+    finally:
+        if enabled:
+            gc.enable()
