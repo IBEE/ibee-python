@@ -126,9 +126,10 @@ link's `max_bytes`); use an S3 tool for larger files.
 
 Pass a path to `AsyncIbee.upload_file` to keep file reads and hashing off the
 event loop. Dispatching a worker can slow sequential uploads of small files.
-Cancellation during preparation stops the upload. An in-progress local read
-or hash may finish in the worker. Buffers and open files are still read and
-hashed on the calling thread.
+Cancelling preparation stops the upload without waiting for the worker.
+An open or read already in progress can still finish. The worker checks
+for cancellation between file operations and after each 1 MiB of hashing.
+Buffers and open files are still read and hashed on the calling thread.
 
 Each upload keeps a full snapshot in memory so the signed bytes match the PUT.
 For paths, the SDK bounds the read by the larger of the opened file's size and

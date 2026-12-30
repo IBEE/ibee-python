@@ -8,6 +8,7 @@ import io
 import sys
 import threading
 import weakref
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -32,28 +33,28 @@ def test_path_read_and_checksum_run_off_loop(tmp_path, monkeypatch, backend):
     path = tmp_path / "source"
     path.write_bytes(DATA)
     caller = threading.get_ident()
-    read, checksum = uploads.read_file, uploads.checksum_sha256
 
     class LocalPath:
         def __fspath__(self):
             assert threading.get_ident() == caller
             return str(path)
 
-    def read_path(file):
+    def open_path(file, mode):
         assert threading.get_ident() != caller
-        return read(file)
+        return open(file, mode)
 
-    def hash_data(data):
+    def hash_data(data=b""):
         assert threading.get_ident() != caller
-        return checksum(data)
+        return hashlib.sha256(data)
 
     def issue_link(request):
         assert threading.get_ident() == caller
         path.write_bytes(b"replaced during link acquisition")
         return httpx.Response(200, json=LINK)
 
-    monkeypatch.setattr(uploads, "read_file", read_path)
-    monkeypatch.setattr(uploads, "checksum_sha256", hash_data)
+    monkeypatch.setattr(uploads, "open", open_path, raising=False)
+    monkeypatch.setattr(uploads, "hashlib", SimpleNamespace(sha256=hash_data))
+    monkeypatch.setattr(uploads, "_HASH_BLOCK_BYTES", 5)  # Exercise the final partial block.
     api = Recorder(issue_link, (200, "", {"ETag": '"mock"'}))
     sdk = async_client(api, workspace_id=WS)
 
@@ -71,7 +72,7 @@ def test_path_read_and_checksum_run_off_loop(tmp_path, monkeypatch, backend):
     assert (result.size_bytes, result.checksum_sha256, result.etag) == (len(DATA), SHA, '"mock"')
 
 
-@pytest.mark.parametrize("stall", ["read", "checksum"])
+@pytest.mark.parametrize("stall", ["open", "read", "checksum", "block"])
 def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch, stall):
     path = tmp_path / "small"
     path.write_bytes(DATA)
@@ -79,6 +80,7 @@ def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch
     release = threading.Event()
     opened = []
     reads = []
+    hashed = []
 
     async def run():
         loop = asyncio.get_running_loop()
@@ -91,6 +93,8 @@ def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch
         def track_open(name, mode):
             handle = open(name, mode)
             opened.append(handle)
+            if stall == "open":
+                pause()
             read = handle.read
 
             def track_read(size=-1):
@@ -102,13 +106,23 @@ def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch
             handle.read = track_read
             return handle
 
-        def hold_checksum(data):
-            pause()
-            return SHA
+        def track_hash(data=b""):
+            digest = hashlib.sha256()
+
+            def update(chunk):
+                hashed.append(bytes(chunk))
+                if stall in ("checksum", "block") and len(hashed) == 1:
+                    pause()
+                digest.update(chunk)
+
+            if data:
+                update(data)
+            return SimpleNamespace(update=update, digest=digest.digest)
 
         monkeypatch.setattr(uploads, "open", track_open, raising=False)
-        if stall == "checksum":
-            monkeypatch.setattr(uploads, "checksum_sha256", hold_checksum)
+        monkeypatch.setattr(uploads, "hashlib", SimpleNamespace(sha256=track_hash))
+        if stall == "block":
+            monkeypatch.setattr(uploads, "_HASH_BLOCK_BYTES", 5)
         task = asyncio.create_task(async_client(api, workspace_id=WS).upload_file("b", "object", str(path)))
         try:
             await asyncio.wait_for(started.wait(), timeout=5)
@@ -120,7 +134,8 @@ def test_cancelling_path_preparation_never_requests_a_link(tmp_path, monkeypatch
 
     asyncio.run(run())  # Also joins the default executor.
     assert len(opened) == 1 and opened[0].closed
-    assert reads == [len(DATA) + 1]
+    assert reads == ([] if stall == "open" else [len(DATA) + 1])
+    assert hashed == {"checksum": [DATA], "block": [DATA[:5]]}.get(stall, [])
     assert api.requests == []
 
 
